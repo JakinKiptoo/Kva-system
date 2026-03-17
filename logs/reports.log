@@ -1,0 +1,78 @@
+INFO 2026-03-09 13:15:11,543 services generate_membership_pdf: 2 members, status=None
+ERROR 2026-03-09 13:15:12,534 services generate_membership_pdf failed
+Traceback (most recent call last):
+  File "C:\Users\jakin\kva_system\reports\services.py", line 109, in generate_membership_pdf
+    return _render_pdf(html)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\kva_system\reports\services.py", line 44, in _render_pdf
+    from weasyprint import HTML
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\__init__.py", line 372, in <module>
+    from .css import preprocess_stylesheet  # noqa: I001, E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\css\__init__.py", line 29, in <module>
+    from ..text.fonts import FontConfiguration
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\fonts.py", line 17, in <module>
+    from .constants import (  # isort:skip
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\constants.py", line 5, in <module>
+    from .ffi import pango
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\ffi.py", line 476, in <module>
+    gobject = _dlopen(
+              ^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\ffi.py", line 464, in _dlopen
+    return ffi.dlopen(names[0], flags)  # pragma: no cover
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\cffi\api.py", line 150, in dlopen
+    lib, function_cache = _make_ffi_library(self, name, flags)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\cffi\api.py", line 834, in _make_ffi_library
+    backendlib = _load_backend_lib(backend, libname, flags)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\cffi\api.py", line 829, in _load_backend_lib
+    raise OSError(msg)
+OSError: cannot load library 'libgobject-2.0-0': error 0x7e.  Additionally, ctypes.util.find_library() did not manage to locate a library called 'libgobject-2.0-0'
+INFO 2026-03-09 13:41:54,601 services generate_membership_pdf: 2 members, status=None
+ERROR 2026-03-09 13:41:55,109 services generate_membership_pdf failed
+Traceback (most recent call last):
+  File "C:\Users\jakin\kva_system\reports\services.py", line 109, in generate_membership_pdf
+    return _render_pdf(html)
+           ^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\kva_system\reports\services.py", line 44, in _render_pdf
+    from weasyprint import HTML
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\__init__.py", line 372, in <module>
+    from .css import preprocess_stylesheet  # noqa: I001, E402
+    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\css\__init__.py", line 29, in <module>
+    from ..text.fonts import FontConfiguration
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\fonts.py", line 17, in <module>
+    from .constants import (  # isort:skip
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\constants.py", line 5, in <module>
+    from .ffi import pango
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\ffi.py", line 476, in <module>
+    gobject = _dlopen(
+              ^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\weasyprint\text\ffi.py", line 464, in _dlopen
+    return ffi.dlopen(names[0], flags)  # pragma: no cover
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\cffi\api.py", line 150, in dlopen
+    lib, function_cache = _make_ffi_library(self, name, flags)
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\cffi\api.py", line 834, in _make_ffi_library
+    backendlib = _load_backend_lib(backend, libname, flags)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\jakin\AppData\Local\Packages\PythonSoftwareFoundation.Python.3.12_qbz5n2kfra8p0\LocalCache\local-packages\Python312\site-packages\cffi\api.py", line 829, in _load_backend_lib
+    raise OSError(msg)
+OSError: cannot load library 'libgobject-2.0-0': error 0x7e.  Additionally, ctypes.util.find_library() did not manage to locate a library called 'libgobject-2.0-0'
+INFO 2026-03-10 11:12:36,467 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-10 11:12:38,789 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-10 11:12:51,517 services generate_payment_summary_pdf: 1 invoices
+INFO 2026-03-11 09:29:58,912 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-11 09:59:50,099 services generate_election_results_pdf: election=2
+INFO 2026-03-11 10:05:26,713 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-11 10:33:30,733 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-11 10:33:35,483 services generate_expiry_list_pdf: 1 members
+INFO 2026-03-11 10:41:05,078 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-11 10:43:05,634 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-11 10:43:06,890 services generate_payment_summary_pdf: 1 invoices
+INFO 2026-03-11 10:43:08,034 services generate_expiry_list_pdf: 1 members
+INFO 2026-03-11 10:43:57,733 services generate_membership_pdf: 2 members, status=None
+INFO 2026-03-11 10:58:53,047 services generate_membership_pdf: 2 members, status=None

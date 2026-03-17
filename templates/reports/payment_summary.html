@@ -1,0 +1,101 @@
+{% extends "reports/_pdf_base.html" %}
+
+{% block doc_title %}KVA Payment Summary — {{ date_from }} to {{ date_to }}{% endblock %}
+{% block footer_date %}{{ generated|date:"d M Y H:i" }}{% endblock %}
+
+{% block report_title %}Payment Summary Report{% endblock %}
+{% block report_meta %}
+  Period: {{ date_from|date:"d M Y" }} — {{ date_to|date:"d M Y" }}
+  &nbsp;|&nbsp;
+  Status: {{ status_filter }}
+  &nbsp;|&nbsp;
+  Generated: {{ generated|date:"d M Y H:i" }}
+{% endblock %}
+
+{% block content %}
+
+{# ── Financial summary boxes ── #}
+<div class="stat-row">
+  <div class="stat-box">
+    <div class="label">Total Invoiced</div>
+    <div class="value">KES {{ total_invoiced|floatformat:2 }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Total Collected</div>
+    <div class="value" style="color:#155724;">KES {{ total_paid|floatformat:2 }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Outstanding Balance</div>
+    <div class="value" style="color:#721c24;">KES {{ total_balance|floatformat:2 }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Invoice Count</div>
+    <div class="value">{{ invoices|length }}</div>
+    <div class="sub">{{ status_filter }} invoices</div>
+  </div>
+</div>
+
+{# ── Invoice table ── #}
+{% if invoices %}
+<table>
+  <thead>
+    <tr>
+      <th style="width:4%">#</th>
+      <th style="width:13%">Invoice No.</th>
+      <th style="width:18%">Member</th>
+      <th style="width:12%">Type</th>
+      <th style="width:10%">Invoiced</th>
+      <th style="width:10%">Paid</th>
+      <th style="width:10%">Balance</th>
+      <th style="width:8%">Status</th>
+      <th style="width:8%">Due Date</th>
+      <th style="width:9%">Created</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for inv in invoices %}
+    <tr class="avoid-break">
+      <td class="text-muted">{{ forloop.counter }}</td>
+      <td class="mono small">{{ inv.invoice_number }}</td>
+      <td>
+        <span class="fw-bold">{{ inv.member.user.get_full_name }}</span>
+        <br><span class="text-muted small">{{ inv.member.membership_number }}</span>
+      </td>
+      <td class="small">{{ inv.get_invoice_type_display }}</td>
+      <td class="text-right">{{ inv.amount|floatformat:2 }}</td>
+      <td class="text-right" style="color:#155724;">{{ inv.amount_paid|floatformat:2 }}</td>
+      <td class="text-right {% if inv.balance_due > 0 %}fw-bold{% endif %}"
+          style="{% if inv.balance_due > 0 %}color:#721c24;{% endif %}">
+        {{ inv.balance_due|floatformat:2 }}
+      </td>
+      <td>
+        <span class="badge
+          {% if inv.status == 'PAID' %}badge-paid
+          {% elif inv.status == 'OVERDUE' %}badge-overdue
+          {% elif inv.status == 'PENDING' or inv.status == 'PARTIAL' %}badge-pending
+          {% else %}badge-inactive{% endif %}">
+          {{ inv.get_status_display }}
+        </span>
+      </td>
+      <td class="small">{{ inv.due_date|date:"d M Y" }}</td>
+      <td class="small text-muted">{{ inv.created_at|date:"d M Y" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="4" class="fw-bold">TOTALS</td>
+      <td class="text-right fw-bold">{{ total_invoiced|floatformat:2 }}</td>
+      <td class="text-right fw-bold" style="color:#155724;">{{ total_paid|floatformat:2 }}</td>
+      <td class="text-right fw-bold" style="color:#721c24;">{{ total_balance|floatformat:2 }}</td>
+      <td colspan="3"></td>
+    </tr>
+  </tfoot>
+</table>
+{% else %}
+<p class="text-muted text-center" style="margin-top:30pt;">
+  No invoices found for the selected period and status filter.
+</p>
+{% endif %}
+
+{% endblock %}

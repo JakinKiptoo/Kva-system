@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{# Staff-facing pages: full-width layout, staff nav sidebar #}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+
+    {# ── Staff sidebar ── #}
+    <nav class="col-md-2 d-none d-md-block sidebar py-3 ps-3 pe-2">
+      <div class="d-flex flex-column gap-1 pt-1">
+
+        <div class="px-2 pb-1 mb-1 border-bottom">
+          <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+            Analytics
+          </div>
+        </div>
+        <a href="{% url 'dashboard:overview' %}"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2
+                  {% if request.resolver_match.namespace == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-graph-up-arrow"></i> Dashboard
+        </a>
+        <a href="{% url 'dashboard:audit-log' %}"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2
+                  {% if request.resolver_match.url_name == 'audit-log' %}active{% endif %}">
+          <i class="bi bi-journal-text"></i> Audit Log
+        </a>
+
+        <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+          <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+            Communications
+          </div>
+        </div>
+        <a href="{% url 'notifications:dashboard' %}"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2
+                  {% if request.resolver_match.namespace == 'notifications' %}active{% endif %}">
+          <i class="bi bi-send"></i> Send Notifications
+        </a>
+        <a href="{% url 'notifications:batch-list' %}"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2
+                  {% if request.resolver_match.url_name == 'batch-list' %}active{% endif %}">
+          <i class="bi bi-collection"></i> Batch History
+        </a>
+
+        <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+          <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+            Reports
+          </div>
+        </div>
+        <a href="/reports/"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2
+                  {% if request.resolver_match.namespace == 'reports' %}active{% endif %}">
+          <i class="bi bi-file-earmark-bar-graph"></i> All Reports
+        </a>
+        <a href="/reports/pdf/membership/"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2 ms-3 small">
+          <i class="bi bi-people"></i> Membership
+        </a>
+        <a href="/reports/pdf/payments/"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2 ms-3 small">
+          <i class="bi bi-cash-stack"></i> Payments
+        </a>
+        <a href="/reports/pdf/expiry/"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2 ms-3 small">
+          <i class="bi bi-calendar-x"></i> Expiry List
+        </a>
+
+        <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+          <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+            Members
+          </div>
+        </div>
+        <a href="/admin/members/member/"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2">
+          <i class="bi bi-people"></i> Member List
+        </a>
+        <a href="/admin/payments/invoice/"
+           class="nav-link d-flex align-items-center gap-2 px-2 py-2">
+          <i class="bi bi-receipt"></i> Invoices
+        </a>
+
+        <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+          <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+            System
+          </div>
+        </div>
+        {% if request.user.role == 'SUPER_ADMIN' or request.user.role == 'ADMIN' %}
+        <a href="/admin/" class="nav-link d-flex align-items-center gap-2 px-2 py-2">
+          <i class="bi bi-gear"></i> Django Admin
+        </a>
+        {% endif %}
+
+      </div>
+    </nav>
+
+    {# ── Main content ── #}
+    <main class="col-md-10 ms-sm-auto px-4 py-4">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="h4 fw-bold mb-0">{% block page_title %}{% endblock %}</h2>
+        {% block page_actions %}{% endblock %}
+      </div>
+
+      {% if messages %}
+        {% for msg in messages %}
+        <div class="alert alert-{{ msg.tags|default:'info' }} alert-dismissible fade show" role="alert">
+          {{ msg }} <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        {% endfor %}
+      {% endif %}
+
+      {% block staff_content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

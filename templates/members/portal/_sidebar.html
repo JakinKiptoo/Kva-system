@@ -1,0 +1,119 @@
+{# members/portal/_sidebar.html #}
+{# Active state uses request.resolver_match.namespace (a plain string) for   #}
+{# app-level links, and request.resolver_match.url_name for page-level links. #}
+{# Both are always available — no list membership checks that can fail.       #}
+
+<div class="d-flex flex-column gap-1 pt-1">
+
+  {# ── Member Portal ────────────────────────────────────────────────────── #}
+  <div class="px-2 pb-1 mb-1 border-bottom">
+    <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+      Member Portal
+    </div>
+  </div>
+
+  <a href="{% url 'members:dashboard' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'dashboard' and request.resolver_match.namespace == 'members' %}active{% endif %}">
+    <i class="bi bi-speedometer2"></i> Dashboard
+  </a>
+
+  <a href="{% url 'members:profile' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'profile' %}active{% endif %}">
+    <i class="bi bi-person-badge"></i> My Profile
+  </a>
+
+  <a href="{% url 'members:update-bio' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'update-bio' %}active{% endif %}">
+    <i class="bi bi-pencil-square"></i> Update Bio
+  </a>
+
+  <a href="{% url 'members:membership-status' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'membership-status' %}active{% endif %}">
+    <i class="bi bi-card-checklist"></i> Membership Card
+  </a>
+
+  {# ── Elections ────────────────────────────────────────────────────────── #}
+  <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+    <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+      Elections
+    </div>
+  </div>
+
+  <a href="{% url 'voting:election-list' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.namespace == 'voting' %}active{% endif %}">
+    <i class="bi bi-ballot-check"></i> Elections &amp; Voting
+  </a>
+
+  {# ── Events & CPD ─────────────────────────────────────────────────────── #}
+  <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+    <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+      Events &amp; CPD
+    </div>
+  </div>
+
+  <a href="{% url 'events:event-list' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.namespace == 'events' and request.resolver_match.url_name != 'my-tickets' %}active{% endif %}">
+    <i class="bi bi-calendar-event"></i> Browse Events
+  </a>
+
+  <a href="{% url 'events:my-tickets' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'my-tickets' %}active{% endif %}">
+    <i class="bi bi-ticket-perforated"></i> My Tickets
+  </a>
+
+  {# ── Payments ─────────────────────────────────────────────────────────── #}
+  <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+    <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+      Payments
+    </div>
+  </div>
+
+  <a href="{% url 'members:statements' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'statements' %}active{% endif %}">
+    <i class="bi bi-receipt"></i> Statements
+  </a>
+
+  {# ── Communications ───────────────────────────────────────────────────── #}
+  <div class="px-2 pb-1 mt-2 mb-1 border-bottom">
+    <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+      Communications
+    </div>
+  </div>
+
+  <a href="{% url 'members:communications' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'communications' %}active{% endif %}">
+    <i class="bi bi-envelope"></i> Notices &amp; SMS
+  </a>
+
+  {# ── Account ──────────────────────────────────────────────────────────── #}
+  <div class="px-2 pb-1 mt-3 mb-1 border-bottom">
+    <div class="small text-muted text-uppercase fw-semibold" style="letter-spacing:.06em;">
+      Account
+    </div>
+  </div>
+
+  <a href="{% url 'accounts:password-change' %}"
+     class="nav-link d-flex align-items-center gap-2 px-2 py-2
+            {% if request.resolver_match.url_name == 'password-change' %}active{% endif %}">
+    <i class="bi bi-key"></i> Change Password
+  </a>
+
+  <form method="post" action="{% url 'accounts:logout' %}">
+    {% csrf_token %}
+    <button type="submit"
+            class="nav-link border-0 bg-transparent w-100 text-start
+                   d-flex align-items-center gap-2 px-2 py-2 text-danger">
+      <i class="bi bi-box-arrow-right"></i> Logout
+    </button>
+  </form>
+
+</div>

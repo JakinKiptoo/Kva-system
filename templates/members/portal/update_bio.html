@@ -1,0 +1,239 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Update Bio — KVA Portal{% endblock %}
+{% block page_title %}Update My Bio{% endblock %}
+
+{% block page_actions %}
+  <a href="{% url 'members:profile' %}" class="btn btn-outline-secondary btn-sm">
+    <i class="bi bi-arrow-left me-1"></i> Back to Profile
+  </a>
+{% endblock %}
+
+{% block portal_content %}
+
+<form method="post" enctype="multipart/form-data" novalidate>
+  {% csrf_token %}
+  <div class="row g-4">
+
+    {# ── Contact details (UserContactForm) ── #}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header card-kva-header py-2 small fw-semibold">
+          <i class="bi bi-telephone me-1"></i> Contact Details
+        </div>
+        <div class="card-body">
+
+          <div class="row g-3">
+            {# First name #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ user_form.first_name.id_for_label }}" class="form-label fw-semibold small">
+                First Name <span class="text-danger">*</span>
+              </label>
+              {{ user_form.first_name }}
+              {% if user_form.first_name.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ user_form.first_name.errors|join:", " }}
+                </div>
+              {% endif %}
+            </div>
+
+            {# Last name #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ user_form.last_name.id_for_label }}" class="form-label fw-semibold small">
+                Last Name <span class="text-danger">*</span>
+              </label>
+              {{ user_form.last_name }}
+              {% if user_form.last_name.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ user_form.last_name.errors|join:", " }}
+                </div>
+              {% endif %}
+            </div>
+
+            {# Email #}
+            <div class="col-12">
+              <label for="{{ user_form.email.id_for_label }}" class="form-label fw-semibold small">
+                Email Address <span class="text-danger">*</span>
+              </label>
+              {{ user_form.email }}
+              {% if user_form.email.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ user_form.email.errors|join:", " }}
+                </div>
+              {% endif %}
+              <div class="form-text">
+                Changing your email changes your login credential.
+              </div>
+            </div>
+
+            {# Phone #}
+            <div class="col-12">
+              <label for="{{ user_form.phone_number.id_for_label }}" class="form-label fw-semibold small">
+                Phone Number
+              </label>
+              {{ user_form.phone_number }}
+              {% if user_form.phone_number.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ user_form.phone_number.errors|join:", " }}
+                </div>
+              {% endif %}
+              <div class="form-text">
+                This number will receive M-Pesa STK Push prompts.
+              </div>
+            </div>
+          </div>{# /row #}
+
+        </div>
+      </div>
+    </div>
+
+    {# ── Bio fields (MemberBioForm) ── #}
+    <div class="col-12 col-lg-6">
+      <div class="card border-0 shadow-sm h-100">
+        <div class="card-header card-kva-header py-2 small fw-semibold">
+          <i class="bi bi-person-lines-fill me-1"></i> Personal &amp; Professional
+        </div>
+        <div class="card-body">
+
+          <div class="row g-3">
+
+            {# Gender #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ member_form.gender.id_for_label }}" class="form-label fw-semibold small">
+                Gender
+              </label>
+              {{ member_form.gender }}
+            </div>
+
+            {# Date of birth #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ member_form.date_of_birth.id_for_label }}" class="form-label fw-semibold small">
+                Date of Birth
+              </label>
+              {{ member_form.date_of_birth }}
+              {% if member_form.date_of_birth.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ member_form.date_of_birth.errors|join:", " }}
+                </div>
+              {% endif %}
+            </div>
+
+            {# National ID #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ member_form.national_id.id_for_label }}" class="form-label fw-semibold small">
+                National ID
+              </label>
+              {{ member_form.national_id }}
+              {% if member_form.national_id.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ member_form.national_id.errors|join:", " }}
+                </div>
+              {% endif %}
+            </div>
+
+            {# KRA PIN #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ member_form.kra_pin.id_for_label }}" class="form-label fw-semibold small">
+                KRA PIN
+              </label>
+              {{ member_form.kra_pin }}
+              {% if member_form.kra_pin.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ member_form.kra_pin.errors|join:", " }}
+                </div>
+              {% endif %}
+              <div class="form-text">{{ member_form.kra_pin.help_text }}</div>
+            </div>
+
+            {# County #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ member_form.county.id_for_label }}" class="form-label fw-semibold small">
+                County
+              </label>
+              {{ member_form.county }}
+            </div>
+
+            {# Employer #}
+            <div class="col-12 col-sm-6">
+              <label for="{{ member_form.employer.id_for_label }}" class="form-label fw-semibold small">
+                Employer
+              </label>
+              {{ member_form.employer }}
+            </div>
+
+            {# Qualification #}
+            <div class="col-12">
+              <label for="{{ member_form.qualification.id_for_label }}" class="form-label fw-semibold small">
+                Qualification
+              </label>
+              {{ member_form.qualification }}
+            </div>
+
+            {# Address #}
+            <div class="col-12">
+              <label for="{{ member_form.address.id_for_label }}" class="form-label fw-semibold small">
+                Postal / Physical Address
+              </label>
+              {{ member_form.address }}
+            </div>
+
+          </div>{# /row #}
+        </div>
+      </div>
+    </div>
+
+    {# ── Profile Photo ── #}
+    <div class="col-12">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header card-kva-header py-2 small fw-semibold">
+          <i class="bi bi-camera me-1"></i> Profile Photo
+        </div>
+        <div class="card-body">
+          <div class="row align-items-center g-3">
+
+            <div class="col-auto">
+              {% if member.profile_photo %}
+                <img src="{{ member.profile_photo.url }}"
+                     alt="Current photo"
+                     class="rounded-circle border border-2 border-success"
+                     style="width:80px;height:80px;object-fit:cover;">
+              {% else %}
+                <div class="rounded-circle bg-secondary bg-opacity-10 border d-flex
+                            align-items-center justify-content-center"
+                     style="width:80px;height:80px;">
+                  <i class="bi bi-person text-secondary fs-2"></i>
+                </div>
+              {% endif %}
+            </div>
+
+            <div class="col">
+              <label for="{{ member_form.profile_photo.id_for_label }}" class="form-label fw-semibold small">
+                Upload New Photo
+              </label>
+              {{ member_form.profile_photo }}
+              {% if member_form.profile_photo.errors %}
+                <div class="invalid-feedback d-block small">
+                  {{ member_form.profile_photo.errors|join:", " }}
+                </div>
+              {% endif %}
+              <div class="form-text">{{ member_form.profile_photo.help_text }}</div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    {# ── Submit ── #}
+    <div class="col-12 d-flex gap-2 justify-content-end">
+      <a href="{% url 'members:profile' %}" class="btn btn-outline-secondary">
+        Cancel
+      </a>
+      <button type="submit" class="btn btn-success px-4 fw-semibold">
+        <i class="bi bi-check-circle me-1"></i> Save Changes
+      </button>
+    </div>
+
+  </div>{# /row #}
+</form>
+
+{% endblock %}

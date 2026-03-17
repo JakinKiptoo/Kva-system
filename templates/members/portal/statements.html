@@ -1,0 +1,156 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Payment Statements — KVA Portal{% endblock %}
+{% block page_title %}Payment Statements{% endblock %}
+
+{% block portal_content %}
+
+{% if invoices %}
+<div class="row g-4">
+  {% for invoice in invoices %}
+
+  <div class="col-12">
+    <div class="card border-0 shadow-sm">
+
+      {# Invoice header row #}
+      <div class="card-header bg-white py-3 d-flex flex-wrap gap-2
+                  justify-content-between align-items-center">
+        <div>
+          <span class="fw-bold me-2">
+            <i class="bi bi-receipt me-1 text-success"></i>
+            <code>{{ invoice.invoice_number }}</code>
+          </span>
+          <span class="badge
+            {% if invoice.status == 'PAID' %}bg-success
+            {% elif invoice.status == 'OVERDUE' %}bg-danger
+            {% elif invoice.status == 'PARTIAL' %}bg-warning text-dark
+            {% elif invoice.status == 'CANCELLED' %}bg-secondary
+            {% else %}bg-primary{% endif %}">
+            {{ invoice.get_status_display }}
+          </span>
+          <span class="ms-2 small text-muted">{{ invoice.get_invoice_type_display }}</span>
+        </div>
+        <div class="text-end small text-muted">
+          Issued: {{ invoice.created_at|date:"d M Y" }}
+          &nbsp;|&nbsp;
+          Due: <span class="{% if invoice.status == 'OVERDUE' %}text-danger fw-bold{% endif %}">
+            {{ invoice.due_date|date:"d M Y" }}
+          </span>
+        </div>
+      </div>
+
+      <div class="card-body">
+        <div class="row g-3 align-items-center">
+
+          {# Amounts #}
+          <div class="col-12 col-sm-4">
+            <div class="row g-2 text-center">
+              <div class="col-4">
+                <div class="text-muted small">Invoiced</div>
+                <div class="fw-bold">KES {{ invoice.amount|floatformat:2 }}</div>
+              </div>
+              <div class="col-4">
+                <div class="text-muted small">Paid</div>
+                <div class="fw-bold text-success">KES {{ invoice.amount_paid|floatformat:2 }}</div>
+              </div>
+              <div class="col-4">
+                <div class="text-muted small">Balance</div>
+                <div class="fw-bold {% if invoice.balance_due > 0 %}text-danger{% else %}text-success{% endif %}">
+                  KES {{ invoice.balance_due|floatformat:2 }}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {# Description #}
+          <div class="col-12 col-sm-4">
+            {% if invoice.description %}
+              <div class="small text-muted">{{ invoice.description }}</div>
+            {% endif %}
+          </div>
+
+          {# Actions #}
+          <div class="col-12 col-sm-4 text-sm-end d-flex gap-2 justify-content-sm-end">
+            {% if invoice.status != 'PAID' and invoice.status != 'CANCELLED' %}
+              <a href="{% url 'payments:invoice-detail' invoice.pk %}"
+                 class="btn btn-success btn-sm fw-semibold">
+                <i class="bi bi-phone me-1"></i> Pay via M-Pesa
+              </a>
+            {% endif %}
+            {% if invoice.receipt %}
+              <a href="{% url 'members:download-receipt' invoice.receipt.receipt_number %}"
+                 class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-download me-1"></i> Receipt
+              </a>
+            {% endif %}
+          </div>
+
+        </div>{# /row #}
+
+        {# M-Pesa transaction sub-rows #}
+        {% with txns=invoice.mpesa_transactions.all %}
+        {% if txns %}
+        <hr class="my-3">
+        <div class="small text-muted fw-semibold mb-2">
+          <i class="bi bi-clock-history me-1"></i> M-Pesa Transaction History
+        </div>
+        <div class="table-responsive">
+          <table class="table table-sm table-borderless mb-0">
+            <thead class="table-light">
+              <tr class="small">
+                <th>Date</th>
+                <th>Phone</th>
+                <th class="text-end">Amount</th>
+                <th>Receipt No.</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for tx in txns %}
+              <tr class="small">
+                <td class="text-muted">{{ tx.created_at|date:"d M Y H:i" }}</td>
+                <td>{{ tx.phone_number }}</td>
+                <td class="text-end">KES {{ tx.amount|floatformat:2 }}</td>
+                <td>
+                  {% if tx.mpesa_receipt_number %}
+                    <code class="text-success">{{ tx.mpesa_receipt_number }}</code>
+                  {% else %}
+                    <span class="text-muted">—</span>
+                  {% endif %}
+                </td>
+                <td>
+                  <span class="badge
+                    {% if tx.status == 'SUCCESS' %}bg-success
+                    {% elif tx.status == 'FAILED' %}bg-danger
+                    {% elif tx.status == 'CANCELLED' %}bg-secondary
+                    {% elif tx.status == 'TIMEOUT' %}bg-warning text-dark
+                    {% else %}bg-info text-dark{% endif %}">
+                    {{ tx.get_status_display }}
+                  </span>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% endif %}
+        {% endwith %}
+
+      </div>{# /card-body #}
+    </div>{# /card #}
+  </div>
+
+  {% endfor %}
+</div>{# /row #}
+
+{% else %}
+  <div class="card border-0 shadow-sm text-center p-5">
+    <i class="bi bi-receipt text-muted fs-1 mb-3 d-block"></i>
+    <h5 class="text-muted">No invoices found</h5>
+    <p class="text-muted small">
+      Your payment history will appear here once invoices are raised by the KVA
+      secretariat.
+    </p>
+  </div>
+{% endif %}
+
+{% endblock %}

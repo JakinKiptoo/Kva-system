@@ -1,0 +1,103 @@
+{% extends "reports/_pdf_base.html" %}
+
+{% block doc_title %}KVA Event Attendance — {{ event.title }}{% endblock %}
+{% block footer_date %}{{ generated|date:"d M Y H:i" }}{% endblock %}
+
+{% block report_title %}Event Attendance Sheet{% endblock %}
+{% block report_meta %}
+  {{ event.title }}
+  &nbsp;|&nbsp;
+  Date: {{ event.start_datetime|date:"d F Y" }}
+  {% if event.venue %}&nbsp;|&nbsp; Venue: {{ event.venue }}{% endif %}
+  &nbsp;|&nbsp;
+  Total attendees: {{ total }}
+{% endblock %}
+
+{% block content %}
+
+{# ── Event summary ── #}
+<div class="stat-row">
+  <div class="stat-box">
+    <div class="label">Total Attendees</div>
+    <div class="value">{{ total }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Event Date</div>
+    <div class="value" style="font-size:9pt;">{{ event.start_datetime|date:"d M Y" }}</div>
+    <div class="sub">{{ event.start_datetime|date:"H:i" }}{% if event.end_datetime %} — {{ event.end_datetime|date:"H:i" }}{% endif %}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Venue</div>
+    <div class="value" style="font-size:9pt;">{{ event.venue|default:"TBA" }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Category</div>
+    <div class="value" style="font-size:9pt;">{{ event.category.name|default:"—" }}</div>
+  </div>
+</div>
+
+{# ── Attendance table ── #}
+{% if attendances %}
+<table>
+  <thead>
+    <tr>
+      <th style="width:4%">#</th>
+      <th style="width:12%">Member No.</th>
+      <th style="width:22%">Full Name</th>
+      <th style="width:18%">Email</th>
+      <th style="width:10%">Phone</th>
+      <th style="width:13%">Category</th>
+      <th style="width:8%">Check-In</th>
+      <th style="width:8%">Check-Out</th>
+      <th style="width:5%">Method</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for att in attendances %}
+    <tr class="avoid-break">
+      <td class="text-muted">{{ forloop.counter }}</td>
+      <td class="mono">{{ att.member.membership_number }}</td>
+      <td class="fw-bold">{{ att.member.user.get_full_name }}</td>
+      <td class="small">{{ att.member.user.email }}</td>
+      <td class="small">{{ att.member.user.phone_number|default:"—" }}</td>
+      <td class="small">{{ att.member.category.name }}</td>
+      <td class="text-center small">
+        {% if att.checked_in_at %}{{ att.checked_in_at|date:"H:i" }}{% else %}—{% endif %}
+      </td>
+      <td class="text-center small">
+        {% if att.checked_out_at %}{{ att.checked_out_at|date:"H:i" }}{% else %}—{% endif %}
+      </td>
+      <td class="text-center small">{{ att.get_check_in_method_display|default:"—" }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  <tfoot>
+    <tr>
+      <td colspan="2">TOTAL</td>
+      <td colspan="7">{{ total }} attendee{{ total|pluralize }}</td>
+    </tr>
+  </tfoot>
+</table>
+{% else %}
+<p class="text-muted text-center" style="margin-top:30pt;">
+  No attendance records found for this event.
+</p>
+{% endif %}
+
+{# ── Sign-off block ── #}
+<div style="margin-top:24pt; border-top:1pt solid #ccc; padding-top:10pt; font-size:8pt; color:#555;">
+  <div style="display:flex; gap:40pt; margin-top:10pt;">
+    <div style="flex:1;">
+      <div style="border-top:1pt solid #333; padding-top:4pt;">
+        Event Coordinator — Signature &amp; Date
+      </div>
+    </div>
+    <div style="flex:1;">
+      <div style="border-top:1pt solid #333; padding-top:4pt;">
+        KVA Secretariat — Signature &amp; Date
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

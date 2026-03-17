@@ -1,0 +1,358 @@
+{% extends "base.html" %}
+{% block title %}Pay Invoice {{ invoice.invoice_number }} — KVA{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:760px;">
+
+  {# ── Back link ── #}
+  <a href="{% url 'members:statements' %}" class="btn btn-sm btn-outline-secondary mb-3">
+    <i class="bi bi-arrow-left me-1"></i> Back to Statements
+  </a>
+
+  {# ── Invoice summary card ── #}
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header card-kva-header py-3 d-flex justify-content-between align-items-center">
+      <span class="fw-bold fs-6">
+        <i class="bi bi-receipt me-2"></i>Invoice {{ invoice.invoice_number }}
+      </span>
+      <span class="badge fs-6
+        {% if invoice.status == 'PAID' %}bg-success
+        {% elif invoice.status == 'OVERDUE' %}bg-danger
+        {% elif invoice.status == 'PARTIAL' %}bg-warning text-dark
+        {% else %}bg-secondary{% endif %}">
+        {{ invoice.get_status_display }}
+      </span>
+    </div>
+    <div class="card-body">
+      <div class="row g-3">
+        <div class="col-6 col-md-3">
+          <div class="text-muted small">Type</div>
+          <div class="fw-semibold">{{ invoice.get_invoice_type_display }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-muted small">Invoiced</div>
+          <div class="fw-semibold">KES {{ invoice.amount|floatformat:2 }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-muted small">Paid</div>
+          <div class="fw-semibold text-success">KES {{ invoice.amount_paid|floatformat:2 }}</div>
+        </div>
+        <div class="col-6 col-md-3">
+          <div class="text-muted small">Balance Due</div>
+          <div class="fw-bold {% if invoice.balance_due > 0 %}text-danger{% else %}text-success{% endif %} fs-5">
+            KES {{ invoice.balance_due|floatformat:2 }}
+          </div>
+        </div>
+        {% if invoice.description %}
+        <div class="col-12">
+          <div class="text-muted small">Description</div>
+          <div>{{ invoice.description }}</div>
+        </div>
+        {% endif %}
+        <div class="col-6">
+          <div class="text-muted small">Due Date</div>
+          <div class="{% if invoice.status == 'OVERDUE' %}text-danger fw-bold{% endif %}">
+            {{ invoice.due_date|date:"d M Y" }}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {# ── Pay Now panel (only shown if balance outstanding) ── #}
+  {% if invoice.status != 'PAID' and invoice.status != 'CANCELLED' %}
+  <div class="card border-0 shadow-sm mb-4" id="pay-panel">
+    <div class="card-header card-kva-header py-3">
+      <h5 class="mb-0"><i class="bi bi-phone me-2"></i>Pay via M-Pesa</h5>
+    </div>
+    <div class="card-body p-4">
+
+      <p class="text-muted small mb-3">
+        Enter the M-Pesa phone number to receive the payment prompt. The STK Push
+        will appear on the phone within a few seconds.
+      </p>
+
+      {# ── Payment form ── #}
+      <div id="pay-form-area">
+        <div class="row g-3 align-items-end">
+          <div class="col-12 col-sm-7">
+            <label for="phone-input" class="form-label fw-semibold">
+              M-Pesa Phone Number
+            </label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-phone"></i></span>
+              <input type="tel"
+                     id="phone-input"
+                     class="form-control"
+                     placeholder="e.g. 0712 345 678"
+                     value="{{ member.user.phone_number }}"
+                     maxlength="15">
+            </div>
+            <div class="form-text">Accepts 0712345678 or +254712345678 format.</div>
+          </div>
+          <div class="col-12 col-sm-5">
+            <div class="text-muted small mb-1">Amount to Pay</div>
+            <div class="fs-4 fw-bold text-danger">
+              KES {{ invoice.balance_due|floatformat:2 }}
+            </div>
+          </div>
+        </div>
+
+        <button id="pay-btn"
+                class="btn btn-success btn-lg mt-4 px-5 fw-bold w-100 w-sm-auto"
+                onclick="initiatePayment()">
+          <i class="bi bi-phone me-2"></i> Send Payment Prompt
+        </button>
+      </div>
+
+      {# ── Status area (shown after STK Push is sent) ── #}
+      <div id="status-area" class="d-none mt-4">
+
+        {# Spinner state #}
+        <div id="state-pending" class="text-center py-3">
+          <div class="spinner-border text-success mb-3" role="status" style="width:3rem;height:3rem;">
+            <span class="visually-hidden">Waiting…</span>
+          </div>
+          <h6 class="fw-semibold">Waiting for M-Pesa confirmation…</h6>
+          <p class="text-muted small">
+            Check your phone for the M-Pesa prompt and enter your PIN.
+            This page will update automatically.
+          </p>
+          <button class="btn btn-outline-secondary btn-sm mt-2" onclick="cancelPoll()">
+            Cancel
+          </button>
+        </div>
+
+        {# Success state #}
+        <div id="state-success" class="d-none text-center py-3">
+          <div class="rounded-circle bg-success bg-opacity-10 d-inline-flex
+                      align-items-center justify-content-center mb-3"
+               style="width:80px;height:80px;">
+            <i class="bi bi-check-circle-fill text-success" style="font-size:3rem;"></i>
+          </div>
+          <h5 class="fw-bold text-success">Payment Successful!</h5>
+          <p class="text-muted">
+            M-Pesa Receipt: <strong id="receipt-number" class="text-dark">—</strong>
+          </p>
+          <p class="small text-muted" id="success-message"></p>
+          <a href="{% url 'members:statements' %}" class="btn btn-success mt-2 px-4">
+            <i class="bi bi-receipt me-1"></i> View Statements
+          </a>
+        </div>
+
+        {# Failure state #}
+        <div id="state-failed" class="d-none text-center py-3">
+          <div class="rounded-circle bg-danger bg-opacity-10 d-inline-flex
+                      align-items-center justify-content-center mb-3"
+               style="width:80px;height:80px;">
+            <i class="bi bi-x-circle-fill text-danger" style="font-size:3rem;"></i>
+          </div>
+          <h5 class="fw-bold text-danger">Payment Failed</h5>
+          <p class="text-muted small" id="fail-message">
+            The payment was not completed.
+          </p>
+          <button class="btn btn-outline-success mt-2 px-4" onclick="resetForm()">
+            <i class="bi bi-arrow-repeat me-1"></i> Try Again
+          </button>
+        </div>
+
+      </div>{# /status-area #}
+
+    </div>{# /card-body #}
+  </div>
+  {% else %}
+    <div class="alert alert-success d-flex align-items-center gap-2">
+      <i class="bi bi-check-circle-fill fs-5"></i>
+      <span>This invoice has been fully paid. No further action required.</span>
+    </div>
+  {% endif %}
+
+  {# ── Past transaction history ── #}
+  {% if transactions %}
+  <div class="card border-0 shadow-sm">
+    <div class="card-header card-kva-header py-2 small fw-semibold">
+      <i class="bi bi-clock-history me-1"></i> Transaction History
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-hover mb-0">
+        <thead class="table-light">
+          <tr class="small">
+            <th>Date &amp; Time</th>
+            <th>Phone</th>
+            <th class="text-end">Amount</th>
+            <th>M-Pesa Receipt</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for tx in transactions %}
+          <tr class="small">
+            <td class="text-muted">{{ tx.created_at|date:"d M Y H:i" }}</td>
+            <td>{{ tx.phone_number }}</td>
+            <td class="text-end">KES {{ tx.amount|floatformat:2 }}</td>
+            <td>
+              {% if tx.mpesa_receipt_number %}
+                <code class="text-success fw-semibold">{{ tx.mpesa_receipt_number }}</code>
+              {% else %}<span class="text-muted">—</span>{% endif %}
+            </td>
+            <td>
+              <span class="badge
+                {% if tx.status == 'SUCCESS' %}bg-success
+                {% elif tx.status == 'FAILED' %}bg-danger
+                {% elif tx.status == 'CANCELLED' %}bg-secondary
+                {% elif tx.status == 'TIMEOUT' %}bg-warning text-dark
+                {% else %}bg-info text-dark{% endif %}">
+                {{ tx.get_status_display }}
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% endif %}
+
+</div>{# /container #}
+{% endblock %}
+
+{# ── M-Pesa STK Push + Status Polling JavaScript ── #}
+{% block extra_js %}
+<script>
+  const INVOICE_ID   = {{ invoice.pk }};
+  const PAY_URL      = "{% url 'payments:initiate-stk-push' invoice.pk %}";
+  const STATUS_BASE  = "{% url 'payments:payment-status' 'PLACEHOLDER' %}"
+                         .replace("PLACEHOLDER", "");
+  const CSRF_TOKEN   = "{{ csrf_token }}";
+
+  let pollInterval   = null;
+  let checkoutId     = null;
+
+  // ── Kick off the STK Push ────────────────────────────────────────────────
+  async function initiatePayment() {
+    const phone = document.getElementById("phone-input").value.trim();
+    if (!phone) {
+      showAlert("Please enter a phone number.", "warning");
+      return;
+    }
+
+    setPayBtnLoading(true);
+
+    try {
+      const resp = await fetch(PAY_URL, {
+        method:  "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-CSRFToken":  CSRF_TOKEN,
+        },
+        body: JSON.stringify({ phone_number: phone }),
+      });
+      const data = await resp.json();
+
+      if (data.ok) {
+        checkoutId = data.checkout_request_id;
+        showStatusArea();
+        startPolling();
+      } else {
+        setPayBtnLoading(false);
+        showAlert(data.error || "Could not initiate payment. Please try again.", "danger");
+      }
+    } catch (err) {
+      setPayBtnLoading(false);
+      showAlert("Network error. Please check your connection and try again.", "danger");
+    }
+  }
+
+  // ── Poll the status endpoint every 3 seconds ─────────────────────────────
+  function startPolling() {
+    pollInterval = setInterval(async () => {
+      try {
+        const resp = await fetch(STATUS_BASE + encodeURIComponent(checkoutId));
+        if (!resp.ok) return;
+        const data = await resp.json();
+
+        if (data.is_complete) {
+          clearInterval(pollInterval);
+          if (data.status === "SUCCESS") {
+            showSuccess(data.mpesa_receipt_number, data.result_desc);
+          } else {
+            showFailure(data.result_desc);
+          }
+        }
+      } catch (_) {
+        // Network blip — keep polling, don't crash
+      }
+    }, 3000);
+
+    // Hard timeout after 3 minutes (Daraja can be slow but not this slow)
+    setTimeout(() => {
+      if (pollInterval) {
+        clearInterval(pollInterval);
+        showFailure("The payment prompt timed out. Please try again.");
+      }
+    }, 180_000);
+  }
+
+  function cancelPoll() {
+    clearInterval(pollInterval);
+    pollInterval = null;
+    hideStatusArea();
+    setPayBtnLoading(false);
+  }
+
+  // ── UI helpers ────────────────────────────────────────────────────────────
+  function showStatusArea() {
+    document.getElementById("pay-form-area").classList.add("d-none");
+    document.getElementById("status-area").classList.remove("d-none");
+    document.getElementById("state-pending").classList.remove("d-none");
+    document.getElementById("state-success").classList.add("d-none");
+    document.getElementById("state-failed").classList.add("d-none");
+  }
+
+  function hideStatusArea() {
+    document.getElementById("pay-form-area").classList.remove("d-none");
+    document.getElementById("status-area").classList.add("d-none");
+  }
+
+  function showSuccess(receiptNo, message) {
+    document.getElementById("state-pending").classList.add("d-none");
+    document.getElementById("state-success").classList.remove("d-none");
+    document.getElementById("receipt-number").textContent = receiptNo || "—";
+    document.getElementById("success-message").textContent = message || "";
+  }
+
+  function showFailure(message) {
+    document.getElementById("state-pending").classList.add("d-none");
+    document.getElementById("state-failed").classList.remove("d-none");
+    document.getElementById("fail-message").textContent =
+      message || "The payment was not completed. Please try again.";
+  }
+
+  function resetForm() {
+    pollInterval = null;
+    checkoutId   = null;
+    hideStatusArea();
+    setPayBtnLoading(false);
+  }
+
+  function setPayBtnLoading(loading) {
+    const btn = document.getElementById("pay-btn");
+    if (!btn) return;
+    btn.disabled = loading;
+    btn.innerHTML = loading
+      ? '<span class="spinner-border spinner-border-sm me-2"></span>Sending prompt…'
+      : '<i class="bi bi-phone me-2"></i>Send Payment Prompt';
+  }
+
+  function showAlert(msg, type) {
+    const existing = document.getElementById("inline-alert");
+    if (existing) existing.remove();
+    const div = document.createElement("div");
+    div.id = "inline-alert";
+    div.className = `alert alert-${type} alert-dismissible mt-3`;
+    div.innerHTML = `${msg}
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>`;
+    document.getElementById("pay-form-area").appendChild(div);
+  }
+</script>
+{% endblock %}

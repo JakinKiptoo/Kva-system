@@ -1,0 +1,183 @@
+{% extends "reports/_pdf_base.html" %}
+
+{% block doc_title %}KVA Election Results — {{ election.title }}{% endblock %}
+{% block footer_date %}{{ generated|date:"d M Y H:i" }}{% endblock %}
+
+{% block report_title %}Official Election Results{% endblock %}
+{% block report_meta %}
+  {{ election.title }}
+  &nbsp;|&nbsp;
+  Voting period: {{ election.voting_start|date:"d M Y H:i" }} — {{ election.voting_end|date:"d M Y H:i" }}
+  &nbsp;|&nbsp;
+  Total votes cast: {{ total_cast }}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Results bar ── */
+  .bar-container {
+    background: #e9ecef;
+    border-radius: 3pt;
+    height: 10pt;
+    width: 100%;
+    margin-top: 2pt;
+  }
+  .bar-fill {
+    background: #1F6B35;
+    height: 100%;
+    border-radius: 3pt;
+    min-width: 2pt;
+  }
+  .bar-fill-low { background: #adb5bd; }
+
+  /* ── Position block ── */
+  .position-block {
+    margin-bottom: 18pt;
+    page-break-inside: avoid;
+  }
+  .position-header {
+    background: #1F6B35;
+    color: white;
+    padding: 5pt 8pt;
+    font-weight: bold;
+    font-size: 9.5pt;
+    border-radius: 3pt 3pt 0 0;
+    letter-spacing: .03em;
+  }
+  .position-meta {
+    font-size: 7.5pt;
+    font-weight: normal;
+    opacity: .85;
+  }
+
+  /* ── Candidate row (inside per-position table) ── */
+  .rank-col   { width: 5%;  text-align: center; font-weight: bold; color: #555; }
+  .name-col   { width: 28%; font-weight: bold; }
+  .memno-col  { width: 13%; font-family: monospace; font-size: 8pt; }
+  .votes-col  { width: 10%; text-align: right; font-weight: bold; }
+  .pct-col    { width: 8%;  text-align: right; color: #555; }
+  .bar-col    { width: 30%; }
+  .winner-col { width: 6%;  text-align: center; }
+</style>
+{% endblock %}
+
+{% block content %}
+
+{# ── Election summary stats ── #}
+<div class="stat-row">
+  <div class="stat-box">
+    <div class="label">Total Votes Cast</div>
+    <div class="value">{{ total_cast }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Positions Contested</div>
+    <div class="value">{{ results|length }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Voting Opened</div>
+    <div class="value" style="font-size:9pt;">{{ election.voting_start|date:"d M Y" }}</div>
+    <div class="sub">{{ election.voting_start|date:"H:i" }}</div>
+  </div>
+  <div class="stat-box">
+    <div class="label">Voting Closed</div>
+    <div class="value" style="font-size:9pt;">{{ election.voting_end|date:"d M Y" }}</div>
+    <div class="sub">{{ election.voting_end|date:"H:i" }}</div>
+  </div>
+</div>
+
+{# ── Per-position results ── #}
+{% for row in results %}
+{% with pos=row.position candidates=row.candidates total=row.total_votes %}
+
+<div class="position-block">
+  <div class="position-header">
+    {{ pos.title }}
+    <span class="position-meta">
+      &nbsp;—&nbsp;
+      {{ total }} vote{{ total|pluralize }}
+      {% if pos.max_winners > 1 %}
+        &nbsp;·&nbsp; {{ pos.max_winners }} seat{{ pos.max_winners|pluralize }} available
+      {% endif %}
+    </span>
+  </div>
+
+  <table style="margin-bottom:0; border-radius:0 0 3pt 3pt; overflow:hidden;">
+    <thead>
+      <tr style="background:#2d9e52;">
+        <th class="rank-col">Rank</th>
+        <th class="name-col">Candidate</th>
+        <th class="memno-col">Member No.</th>
+        <th class="votes-col">Votes</th>
+        <th class="pct-col">%</th>
+        <th class="bar-col">Distribution</th>
+        <th class="winner-col">Result</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for candidate in candidates %}
+      {% with rank=forloop.counter is_winner=forloop.counter|add:0 %}
+      {# WeasyPrint can't run Python — compute pct via widthratio #}
+      <tr style="{% if forloop.counter <= pos.max_winners %}background:#f0faf3;{% endif %}">
+        <td class="rank-col">{{ rank }}</td>
+        <td class="name-col">
+          {{ candidate.member.user.get_full_name }}
+          {% if candidate.member.category %}
+          <br><span class="text-muted small">{{ candidate.member.category.name }}</span>
+          {% endif %}
+        </td>
+        <td class="memno-col">{{ candidate.member.membership_number }}</td>
+        <td class="votes-col">{{ candidate.vote_count }}</td>
+        <td class="pct-col">
+          {% if total > 0 %}{% widthratio candidate.vote_count total 100 %}{% else %}0{% endif %}%
+        </td>
+        <td class="bar-col" style="vertical-align:middle;">
+          <div class="bar-container">
+            <div class="bar-fill {% if forloop.counter > pos.max_winners %}bar-fill-low{% endif %}"
+                 style="width:{% if total > 0 %}{% widthratio candidate.vote_count total 100 %}{% else %}0{% endif %}%;">
+            </div>
+          </div>
+        </td>
+        <td class="winner-col">
+          {% if forloop.counter <= pos.max_winners %}
+            <span class="badge badge-winner">&#9733; Won</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% endwith %}
+      {% empty %}
+      <tr><td colspan="7" class="text-muted text-center">No approved candidates.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% endwith %}
+{% endfor %}
+
+{# ── Certification footer ── #}
+<div style="margin-top:30pt; border-top:1.5pt solid #1F6B35; padding-top:10pt;">
+  <div style="font-size:8pt; color:#555; margin-bottom:20pt;">
+    These results are official and were generated from the KVA Membership Management
+    System on {{ generated|date:"d F Y"}} at {{ generated|date:"H:i" }}.
+    Any queries should be directed to the KVA Returning Officer.
+  </div>
+  <div style="display:flex; gap:40pt; margin-top:15pt;">
+    <div style="flex:1;">
+      <div style="border-top:1pt solid #333; padding-top:4pt; font-size:8pt;">
+        Returning Officer — Signature &amp; Date
+      </div>
+    </div>
+    <div style="flex:1;">
+      <div style="border-top:1pt solid #333; padding-top:4pt; font-size:8pt;">
+        KVA Secretary General — Signature &amp; Date
+      </div>
+    </div>
+    <div style="flex:1;">
+      <div style="border-top:1pt solid #333; padding-top:4pt; font-size:8pt;">
+        Independent Observer — Signature &amp; Date
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

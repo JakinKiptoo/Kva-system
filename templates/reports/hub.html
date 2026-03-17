@@ -1,0 +1,223 @@
+{% extends "_staff_base.html" %}
+{% block title %}Reports — KVA{% endblock %}
+{% block page_title %}Reports{% endblock %}
+
+{% block staff_content %}
+
+{# ── Membership ───────────────────────────────────────────────────────────── #}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-people me-2 text-success"></i>Membership Register</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">Status</label>
+        <select id="mem-status" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option value="ACTIVE">Active</option>
+          <option value="EXPIRED">Expired</option>
+          <option value="SUSPENDED">Suspended</option>
+          <option value="INACTIVE">Inactive</option>
+        </select>
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">County</label>
+        <input type="text" id="mem-county" class="form-control form-control-sm" placeholder="e.g. Nairobi">
+      </div>
+      <div class="col-sm-6 d-flex gap-2 flex-wrap">
+        <button onclick="downloadReport('pdf/membership/', {status:'mem-status', county:'mem-county'})"
+                class="btn btn-sm btn-danger">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+        </button>
+        <button onclick="downloadReport('excel/membership/', {status:'mem-status', county:'mem-county'})"
+                class="btn btn-sm btn-success">
+          <i class="bi bi-file-earmark-excel me-1"></i>Download Excel
+        </button>
+        <button onclick="downloadReport('csv/membership/', {status:'mem-status', county:'mem-county'})"
+                class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-filetype-csv me-1"></i>Download CSV
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Payments ─────────────────────────────────────────────────────────────── #}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-cash-stack me-2 text-success"></i>Payment Summary</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">From</label>
+        <input type="date" id="pay-from" class="form-control form-control-sm">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">To</label>
+        <input type="date" id="pay-to" class="form-control form-control-sm">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">Status</label>
+        <select id="pay-status" class="form-select form-select-sm">
+          <option value="">All</option>
+          <option value="PAID">Paid</option>
+          <option value="PENDING">Pending</option>
+          <option value="OVERDUE">Overdue</option>
+          <option value="PARTIAL">Partial</option>
+        </select>
+      </div>
+      <div class="col-sm-3 d-flex gap-2 flex-wrap">
+        <button onclick="downloadReport('pdf/payments/', {date_from:'pay-from', date_to:'pay-to', status:'pay-status'})"
+                class="btn btn-sm btn-danger">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+        </button>
+        <button onclick="downloadReport('excel/payments/', {date_from:'pay-from', date_to:'pay-to', status:'pay-status'})"
+                class="btn btn-sm btn-success">
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </button>
+        <button onclick="downloadReport('csv/payments/', {date_from:'pay-from', date_to:'pay-to', status:'pay-status'})"
+                class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-filetype-csv me-1"></i>CSV
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Expiry List ───────────────────────────────────────────────────────────── #}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-calendar-x me-2 text-success"></i>Expiry List</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">Expiring within (days)</label>
+        <input type="number" id="exp-days" class="form-control form-control-sm" value="90" min="1" max="365">
+      </div>
+      <div class="col-sm-3">
+        <label class="form-label small fw-semibold">Include already expired?</label>
+        <select id="exp-include" class="form-select form-select-sm">
+          <option value="true">Yes</option>
+          <option value="false">No</option>
+        </select>
+      </div>
+      <div class="col-sm-6 d-flex gap-2 flex-wrap align-items-end">
+        <button onclick="downloadReport('pdf/expiry/', {days:'exp-days', include_expired:'exp-include'})"
+                class="btn btn-sm btn-danger">
+          <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Election Results ──────────────────────────────────────────────────────── #}
+{% if elections %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-ballot me-2 text-success"></i>Election Results</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-5">
+        <label class="form-label small fw-semibold">Election</label>
+        <select id="election-id" class="form-select form-select-sm">
+          {% for e in elections %}
+          <option value="{{ e.pk }}">{{ e.title }} ({{ e.voting_start|date:"Y" }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-7 d-flex gap-2 flex-wrap">
+        <button onclick="downloadElection('pdf')" class="btn btn-sm btn-danger">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+        </button>
+        <button onclick="downloadElection('excel')" class="btn btn-sm btn-success">
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+{# ── Event Attendance ──────────────────────────────────────────────────────── #}
+{% if events %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0"><i class="bi bi-calendar-event me-2 text-success"></i>Event Attendance</h6>
+  </div>
+  <div class="card-body">
+    <div class="row g-3 align-items-end">
+      <div class="col-sm-5">
+        <label class="form-label small fw-semibold">Event</label>
+        <select id="event-id" class="form-select form-select-sm">
+          {% for ev in events %}
+          <option value="{{ ev.pk }}">{{ ev.title }} ({{ ev.start_datetime|date:"d M Y" }})</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-sm-7 d-flex gap-2 flex-wrap">
+        <button onclick="downloadEvent('pdf')" class="btn btn-sm btn-danger">
+          <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+        </button>
+        <button onclick="downloadEvent('excel')" class="btn btn-sm btn-success">
+          <i class="bi bi-file-earmark-excel me-1"></i>Excel
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+
+{# ── Data Backup (Admin / Super Admin only) ───────────────────────────────── #}
+{% if request.user.role == 'ADMIN' or request.user.role == 'SUPER_ADMIN' %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3">
+    <h6 class="fw-bold mb-0">
+      <i class="bi bi-database-down me-2 text-success"></i>Data Backup
+      <span class="badge bg-warning text-dark ms-2 small">Admin only</span>
+    </h6>
+  </div>
+  <div class="card-body">
+    <p class="text-muted small mb-3">
+      Full member database export — all fields, all statuses. Use for migration,
+      audits or off-site backups. File is timestamped automatically.
+    </p>
+    <a href="/reports/csv/backup/" class="btn btn-sm btn-outline-secondary">
+      <i class="bi bi-filetype-csv me-1"></i>Download Full Member Backup (CSV)
+    </a>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Build a query string from a map of {param_name: input_element_id}
+// and navigate to the report URL — browser handles the file download.
+function downloadReport(path, fields) {
+  const params = new URLSearchParams();
+  for (const [param, elemId] of Object.entries(fields)) {
+    const val = document.getElementById(elemId)?.value?.trim();
+    if (val) params.set(param, val);
+  }
+  const qs = params.toString();
+  window.location.href = `/reports/${path}${qs ? "?" + qs : ""}`;
+}
+
+function downloadElection(fmt) {
+  const id = document.getElementById("election-id").value;
+  window.location.href = `/reports/${fmt}/elections/${id}/results/`;
+}
+
+function downloadEvent(fmt) {
+  const id = document.getElementById("event-id").value;
+  window.location.href = `/reports/${fmt}/events/${id}/attendance/`;
+}
+</script>
+{% endblock %}

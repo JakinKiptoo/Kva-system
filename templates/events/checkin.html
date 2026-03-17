@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Check-in: {{ event.title }} — KVA{% endblock %}
+
+{% block extra_css %}
+<style>
+  .checkin-result { min-height: 80px; }
+  .result-success { border-left: 4px solid #198754; background: #d1e7dd; }
+  .result-error   { border-left: 4px solid #dc3545; background: #f8d7da; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="container py-4" style="max-width:900px;">
+
+  <div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">Check-in Desk</h3>
+      <p class="text-muted mb-0">{{ event.title }} — {{ event.start_datetime|date:"d M Y" }}</p>
+    </div>
+    <a href="{% url 'events:event-list' %}" class="btn btn-outline-secondary btn-sm">← Events</a>
+  </div>
+
+  <div class="row g-4">
+
+    {# ── Scanner panel ── #}
+    <div class="col-12 col-md-5">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3 fw-semibold">
+          <i class="bi bi-qr-code-scan me-2 text-success"></i>Scan / Enter Code
+        </div>
+        <div class="card-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Reference Code or Member Number</label>
+            <input type="text" id="codeInput" class="form-control form-control-lg text-uppercase"
+                   placeholder="TKT-2024-…" autofocus autocomplete="off">
+          </div>
+          <button onclick="submitCode()" class="btn btn-success w-100 fw-semibold btn-lg">
+            <i class="bi bi-check2-circle me-1"></i>Check In
+          </button>
+
+          <div id="resultBox" class="checkin-result mt-3 rounded p-3 d-none"></div>
+        </div>
+      </div>
+
+      {# Stats #}
+      <div class="card border-0 shadow-sm mt-3">
+        <div class="card-body py-3">
+          <div class="d-flex justify-content-between">
+            <span class="fw-semibold">Checked In</span>
+            <span class="badge bg-success fs-6" id="checkinCount">{{ total }}</span>
+          </div>
+          {% if event.capacity %}
+          <div class="progress mt-2" style="height:8px;">
+            <div class="progress-bar bg-success" style="width:{% widthratio total event.capacity 100 %}%"></div>
+          </div>
+          <div class="small text-muted mt-1 text-end">{{ event.capacity }} capacity</div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {# ── Attendance list ── #}
+    <div class="col-12 col-md-7">
+      <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white border-bottom py-3 fw-semibold">
+          Attendees Today
+        </div>
+        <div class="table-responsive" style="max-height:500px;overflow-y:auto;" id="attendanceTable">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light sticky-top">
+              <tr><th>Name</th><th>Member No.</th><th>Ticket</th><th>Time</th></tr>
+            </thead>
+            <tbody id="attendanceBody">
+              {% for att in attendances %}
+              <tr>
+                <td class="fw-semibold">{{ att.member.user.get_full_name }}</td>
+                <td class="font-monospace small">{{ att.member.membership_number }}</td>
+                <td class="small text-muted">
+                  {{ att.ticket_purchase.ticket.name|default:"Walk-in" }}
+                </td>
+                <td class="small text-muted">{{ att.checked_in_at|date:"H:i" }}</td>
+              </tr>
+              {% empty %}
+              <tr id="emptyRow">
+                <td colspan="4" class="text-center text-muted py-4">No check-ins yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const CHECKIN_URL = "{% url 'events:process-checkin' event.slug %}";
+const CSRF = "{{ csrf_token }}";
+let checkinCount = {{ total }};
+
+// Allow Enter key on input
+document.getElementById("codeInput").addEventListener("keydown", e => {
+  if (e.key === "Enter") submitCode();
+});
+
+async function submitCode() {
+  const code = document.getElementById("codeInput").value.trim();
+  if (!code) return;
+
+  const res  = await fetch(CHECKIN_URL, {
+    method:  "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", "X-CSRFToken": CSRF },
+    body:    `code=${encodeURIComponent(code)}`,
+  });
+  const data = await res.json();
+
+  const box = document.getElementById("resultBox");
+  box.classList.remove("d-none", "result-success", "result-error");
+
+  if (data.ok) {
+    box.classList.add("result-success");
+    box.innerHTML = `
+      <strong>✓ Checked In</strong><br>
+      ${data.name} &nbsp;·&nbsp; <code>${data.member_no}</code><br>
+      <small class="text-muted">Ticket: ${data.ticket} &nbsp;·&nbsp; ${data.time}</small>
+    `;
+    // Prepend row to table
+    document.getElementById("emptyRow")?.remove();
+    const tbody = document.getElementById("attendanceBody");
+    const row = `<tr class="table-success">
+      <td class="fw-semibold">${data.name}</td>
+      <td class="font-monospace small">${data.member_no}</td>
+      <td class="small text-muted">${data.ticket}</td>
+      <td class="small text-muted">${data.time}</td>
+    </tr>`;
+    tbody.insertAdjacentHTML("afterbegin", row);
+    // Update count
+    checkinCount++;
+    document.getElementById("checkinCount").textContent = checkinCount;
+    // Clear input
+    document.getElementById("codeInput").value = "";
+  } else {
+    box.classList.add("result-error");
+    box.innerHTML = `<strong>✗ Not checked in</strong><br>${data.error}`;
+    document.getElementById("codeInput").select();
+  }
+}
+</script>
+{% endblock %}

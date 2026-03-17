@@ -1,0 +1,312 @@
+{% extends "_staff_base.html" %}
+{% block title %}Notifications — KVA{% endblock %}
+{% block page_title %}Send Notifications{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'notifications:batch-list' %}" class="btn btn-outline-secondary btn-sm">
+  <i class="bi bi-collection me-1"></i>Batch History
+</a>
+{% endblock %}
+
+{% block staff_content %}
+
+{# ── KPI strip ── #}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4">
+    <div class="card border-0 shadow-sm p-3 border-top border-4 border-success">
+      <div style="font-size:1.8rem;font-weight:700;color:var(--kva-green);">{{ sms_sent }}</div>
+      <div class="small text-muted text-uppercase">SMS Sent</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card border-0 shadow-sm p-3 border-top border-4 border-danger">
+      <div style="font-size:1.8rem;font-weight:700;color:#dc3545;">{{ sms_failed }}</div>
+      <div class="small text-muted text-uppercase">SMS Failed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4">
+    <div class="card border-0 shadow-sm p-3 border-top border-4" style="border-color:var(--kva-gold)!important;">
+      <div style="font-size:1.8rem;font-weight:700;color:var(--kva-gold);">{{ email_sent }}</div>
+      <div class="small text-muted text-uppercase">Emails Sent</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  {# ── SMS panel ── #}
+  <div class="col-12 col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <i class="bi bi-phone me-2 text-success"></i><strong>Send SMS</strong>
+      </div>
+      <div class="card-body">
+
+        {# Mode tabs #}
+        <ul class="nav nav-pills mb-3" id="smsTab">
+          <li class="nav-item">
+            <button class="nav-link active" onclick="showSmsMode('single',this)">Single</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" onclick="showSmsMode('bulk',this)">Bulk</button>
+          </li>
+        </ul>
+
+        <form method="post" action="{% url 'notifications:send-sms' %}">
+          {% csrf_token %}
+          <input type="hidden" name="mode" id="smsMode" value="single">
+
+          {# Template selector #}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Template (optional)</label>
+            <select name="template_id" class="form-select form-select-sm"
+                    onchange="fillSmsBody(this)">
+              <option value="">— No template —</option>
+              {% for t in templates %}
+              {% if t.channel in 'SMS,BOTH' %}
+              <option value="{{ t.pk }}" data-body="{{ t.body|escapejs }}">{{ t.name }}</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+
+          {# Single fields #}
+          <div id="smsSingleFields">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Phone Number</label>
+              <input type="text" name="phone" class="form-control form-control-sm"
+                     placeholder="07XXXXXXXX or +2547XXXXXXXX">
+            </div>
+          </div>
+
+          {# Bulk fields #}
+          <div id="smsBulkFields" class="d-none">
+            <div class="row g-2 mb-3">
+              <div class="col">
+                <label class="form-label small fw-semibold">Filter: Status</label>
+                <select name="filter_status" class="form-select form-select-sm">
+                  <option value="">All statuses</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="EXPIRED">Expired</option>
+                  <option value="SUSPENDED">Suspended</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Batch Label</label>
+              <input type="text" name="label" class="form-control form-control-sm"
+                     placeholder="e.g. April renewal reminder">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Message <span class="text-muted">(SMS)</span></label>
+            <textarea name="message" id="smsBody" class="form-control form-control-sm"
+                      rows="4" maxlength="160"
+                      placeholder="Type message or select a template above…" required></textarea>
+            <div class="form-text text-end"><span id="smsCount">0</span>/160</div>
+          </div>
+
+          <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-send me-1"></i> Send SMS
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  {# ── Email panel ── #}
+  <div class="col-12 col-lg-6">
+    <div class="card border-0 shadow-sm h-100">
+      <div class="card-header bg-white border-bottom py-3">
+        <i class="bi bi-envelope me-2 text-success"></i><strong>Send Email</strong>
+      </div>
+      <div class="card-body">
+
+        <ul class="nav nav-pills mb-3" id="emailTab">
+          <li class="nav-item">
+            <button class="nav-link active" onclick="showEmailMode('single',this)">Single</button>
+          </li>
+          <li class="nav-item">
+            <button class="nav-link" onclick="showEmailMode('bulk',this)">Bulk</button>
+          </li>
+        </ul>
+
+        <form method="post" action="{% url 'notifications:send-email' %}">
+          {% csrf_token %}
+          <input type="hidden" name="mode" id="emailMode" value="single">
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Template (optional)</label>
+            <select name="template_id" class="form-select form-select-sm"
+                    onchange="fillEmailBody(this)">
+              <option value="">— No template —</option>
+              {% for t in templates %}
+              {% if t.channel in 'EMAIL,BOTH' %}
+              <option value="{{ t.pk }}"
+                      data-subject="{{ t.subject|escapejs }}"
+                      data-body="{{ t.body|escapejs }}">{{ t.name }}</option>
+              {% endif %}
+              {% endfor %}
+            </select>
+          </div>
+
+          <div id="emailSingleFields">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">To</label>
+              <input type="email" name="to_email" class="form-control form-control-sm"
+                     placeholder="member@example.com">
+            </div>
+          </div>
+
+          <div id="emailBulkFields" class="d-none">
+            <div class="row g-2 mb-3">
+              <div class="col">
+                <label class="form-label small fw-semibold">Filter: Status</label>
+                <select name="filter_status" class="form-select form-select-sm">
+                  <option value="">All statuses</option>
+                  <option value="ACTIVE">Active</option>
+                  <option value="EXPIRED">Expired</option>
+                </select>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Batch Label</label>
+              <input type="text" name="label" class="form-control form-control-sm"
+                     placeholder="e.g. March newsletter">
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Subject</label>
+            <input type="text" name="subject" id="emailSubject"
+                   class="form-control form-control-sm" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Message body</label>
+            <textarea name="body_text" id="emailBody" class="form-control form-control-sm"
+                      rows="5" required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-success w-100">
+            <i class="bi bi-envelope-check me-1"></i> Send Email
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+</div>{# /row panels #}
+
+{# ── Recent activity tabs ── #}
+<div class="card border-0 shadow-sm mt-4">
+  <div class="card-header bg-white border-bottom py-0">
+    <ul class="nav nav-tabs card-header-tabs" id="logTab">
+      <li class="nav-item">
+        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-sms">
+          SMS Log <span class="badge bg-secondary ms-1">{{ recent_sms|length }}</span>
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-email">
+          Email Log <span class="badge bg-secondary ms-1">{{ recent_emails|length }}</span>
+        </button>
+      </li>
+    </ul>
+  </div>
+  <div class="tab-content">
+
+    <div class="tab-pane fade show active" id="tab-sms">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>Phone</th><th>Member</th><th>Message</th><th>Status</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            {% for s in recent_sms %}
+            <tr style="font-size:.85rem;">
+              <td class="font-monospace small">{{ s.phone_number }}</td>
+              <td>{{ s.recipient.user.get_full_name|default:"—" }}</td>
+              <td class="text-muted small">{{ s.message|truncatechars:60 }}</td>
+              <td>
+                <span class="badge
+                  {% if s.status == 'SENT' or s.status == 'DELIVERED' %}bg-success
+                  {% elif s.status == 'FAILED' %}bg-danger
+                  {% else %}bg-secondary{% endif %}">{{ s.status }}</span>
+              </td>
+              <td class="text-muted small">{{ s.sent_at|date:"d M H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No SMS sent yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="tab-pane fade" id="tab-email">
+      <div class="table-responsive">
+        <table class="table table-sm table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>To</th><th>Member</th><th>Subject</th><th>Status</th><th>Time</th></tr>
+          </thead>
+          <tbody>
+            {% for e in recent_emails %}
+            <tr style="font-size:.85rem;">
+              <td class="small">{{ e.to_email }}</td>
+              <td>{{ e.recipient.user.get_full_name|default:"—" }}</td>
+              <td class="text-muted small">{{ e.subject|truncatechars:50 }}</td>
+              <td>
+                <span class="badge
+                  {% if e.status == 'SENT' %}bg-success
+                  {% elif e.status == 'FAILED' or e.status == 'BOUNCED' %}bg-danger
+                  {% else %}bg-secondary{% endif %}">{{ e.status }}</span>
+              </td>
+              <td class="text-muted small">{{ e.sent_at|date:"d M H:i" }}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="5" class="text-center text-muted py-3">No emails sent yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function showSmsMode(mode, btn) {
+  document.getElementById("smsMode").value = mode;
+  document.getElementById("smsSingleFields").classList.toggle("d-none", mode !== "single");
+  document.getElementById("smsBulkFields").classList.toggle("d-none", mode !== "bulk");
+  document.querySelectorAll("#smsTab .nav-link").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+function showEmailMode(mode, btn) {
+  document.getElementById("emailMode").value = mode;
+  document.getElementById("emailSingleFields").classList.toggle("d-none", mode !== "single");
+  document.getElementById("emailBulkFields").classList.toggle("d-none", mode !== "bulk");
+  document.querySelectorAll("#emailTab .nav-link").forEach(b => b.classList.remove("active"));
+  btn.classList.add("active");
+}
+function fillSmsBody(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  if (opt.dataset.body) document.getElementById("smsBody").value = opt.dataset.body;
+}
+function fillEmailBody(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  if (opt.dataset.subject) document.getElementById("emailSubject").value = opt.dataset.subject;
+  if (opt.dataset.body)    document.getElementById("emailBody").value = opt.dataset.body;
+}
+// SMS char counter
+const smsBody = document.getElementById("smsBody");
+const smsCount = document.getElementById("smsCount");
+if (smsBody) {
+  smsBody.addEventListener("input", () => smsCount.textContent = smsBody.value.length);
+}
+</script>
+{% endblock %}

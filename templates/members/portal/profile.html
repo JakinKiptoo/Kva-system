@@ -1,0 +1,254 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}My Profile — KVA Portal{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+
+{% block page_actions %}
+  <a href="{% url 'members:update-bio' %}" class="btn btn-success btn-sm">
+    <i class="bi bi-pencil-square me-1"></i> Edit Bio
+  </a>
+{% endblock %}
+
+{% block portal_content %}
+
+<div class="row g-4">
+
+  {# ── Left: profile photo + membership card summary ── #}
+  <div class="col-12 col-lg-4">
+
+    <div class="card border-0 shadow-sm text-center p-4 mb-4">
+      {% if member.profile_photo %}
+        <img src="{{ member.profile_photo.url }}"
+             alt="{{ member.user.get_full_name }}"
+             class="rounded-circle mx-auto d-block mb-3 border border-3 border-success"
+             style="width:110px;height:110px;object-fit:cover;">
+      {% else %}
+        <div class="rounded-circle bg-success bg-opacity-10 border border-3 border-success
+                    mx-auto d-flex align-items-center justify-content-center mb-3"
+             style="width:110px;height:110px;">
+          <i class="bi bi-person text-success" style="font-size:3rem;"></i>
+        </div>
+      {% endif %}
+
+      <h5 class="fw-bold mb-0">{{ member.user.get_full_name }}</h5>
+      <div class="text-muted small">{{ member.user.email }}</div>
+      <div class="mt-2">
+        <span class="badge fs-6
+          {% if member.status == 'ACTIVE' %}bg-success
+          {% elif member.status == 'EXPIRED' %}bg-danger
+          {% elif member.status == 'SUSPENDED' %}bg-warning text-dark
+          {% else %}bg-secondary{% endif %}">
+          {{ member.get_status_display }}
+        </span>
+      </div>
+    </div>
+
+    {# Membership numbers card #}
+    <div class="card border-0 shadow-sm">
+      <div class="card-header card-kva-header py-2 small fw-semibold">
+        <i class="bi bi-card-checklist me-1"></i> Membership Details
+      </div>
+      <ul class="list-group list-group-flush small">
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Member No.</span>
+          <strong>{{ member.membership_number }}</strong>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Category</span>
+          <span>{{ member.category.name }}</span>
+        </li>
+        {% if member.subcategory %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Sub-Category</span>
+          <span>{{ member.subcategory.name }}</span>
+        </li>
+        {% endif %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Date Joined</span>
+          <span>{{ member.date_joined|date:"d M Y" }}</span>
+        </li>
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Expiry Date</span>
+          <span class="{% if member.is_expired %}text-danger fw-bold{% endif %}">
+            {{ member.membership_expiry|date:"d M Y"|default:"—" }}
+          </span>
+        </li>
+        {% if member.days_until_expiry is not None %}
+        <li class="list-group-item d-flex justify-content-between">
+          <span class="text-muted">Days Remaining</span>
+          <span class="
+            {% if member.days_until_expiry < 0 %}text-danger fw-bold
+            {% elif member.days_until_expiry <= 30 %}text-warning fw-bold
+            {% else %}text-success{% endif %}">
+            {% if member.days_until_expiry < 0 %}
+              Expired
+            {% else %}
+              {{ member.days_until_expiry }} day(s)
+            {% endif %}
+          </span>
+        </li>
+        {% endif %}
+      </ul>
+    </div>
+
+  </div>
+
+  {# ── Right: bio details ── #}
+  <div class="col-12 col-lg-8">
+
+    {# Contact Information #}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header card-kva-header py-2 small fw-semibold">
+        <i class="bi bi-telephone me-1"></i> Contact Information
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% include "members/portal/_profile_row.html" with label="Full Name"    value=member.user.get_full_name %}
+          {% include "members/portal/_profile_row.html" with label="Email"        value=member.user.email %}
+          {% include "members/portal/_profile_row.html" with label="Phone"        value=member.user.phone_number|default:"—" %}
+          {% include "members/portal/_profile_row.html" with label="Address"      value=member.address|default:"—" %}
+          {% include "members/portal/_profile_row.html" with label="County"       value=member.county|default:"—" %}
+        </div>
+      </div>
+    </div>
+
+    {# Personal Details #}
+    <div class="card border-0 shadow-sm mb-4">
+      <div class="card-header card-kva-header py-2 small fw-semibold">
+        <i class="bi bi-person-lines-fill me-1"></i> Personal Details
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% include "members/portal/_profile_row.html" with label="Gender"       value=member.get_gender_display|default:"—" %}
+          {% include "members/portal/_profile_row.html" with label="Date of Birth" value=member.date_of_birth|date:"d M Y"|default:"—" %}
+          {% include "members/portal/_profile_row.html" with label="National ID"  value=member.national_id|default:"—" %}
+          {% include "members/portal/_profile_row.html" with label="KRA PIN"      value=member.kra_pin|default:"—" %}
+        </div>
+      </div>
+    </div>
+
+    {# Professional Details #}
+    <div class="card border-0 shadow-sm">
+      <div class="card-header card-kva-header py-2 small fw-semibold">
+        <i class="bi bi-briefcase me-1"></i> Professional Details
+      </div>
+      <div class="card-body">
+        <div class="row g-3">
+          {% include "members/portal/_profile_row.html" with label="Employer"       value=member.employer|default:"—" %}
+          {% include "members/portal/_profile_row.html" with label="Qualification"  value=member.qualification|default:"—" %}
+        </div>
+      </div>
+    </div>
+
+
+    {# ── Supporting Documents ── #}
+    <div class="card border-0 shadow-sm mt-4">
+      <div class="card-header card-kva-header py-2 d-flex justify-content-between align-items-center">
+        <span class="small fw-semibold">
+          <i class="bi bi-paperclip me-1"></i> Supporting Documents
+        </span>
+        <button class="btn btn-sm btn-outline-light"
+                data-bs-toggle="collapse" data-bs-target="#uploadForm">
+          <i class="bi bi-plus-circle me-1"></i> Upload
+        </button>
+      </div>
+
+      {# Upload form (collapsed by default) #}
+      <div class="collapse" id="uploadForm">
+        <div class="card-body border-bottom bg-light">
+          <form method="post" action="{% url 'members:upload-document' %}"
+                enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            <div class="row g-3 align-items-end">
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">Document Type</label>
+                <select name="doc_type" class="form-select form-select-sm">
+                  <option value="ACADEMIC">Academic Certificate</option>
+                  <option value="ID">ID / Passport Copy</option>
+                  <option value="STANDING">Letter of Good Standing</option>
+                  <option value="RENEWAL">Renewal Documents</option>
+                  <option value="OTHER" selected>Other</option>
+                </select>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">Title / Description</label>
+                <input type="text" name="title" class="form-control form-control-sm"
+                       placeholder="e.g. BVM Certificate – UoN 2019" required>
+              </div>
+              <div class="col-12 col-sm-4">
+                <label class="form-label small fw-semibold">File (PDF, JPG, PNG — max 5 MB)</label>
+                <input type="file" name="file" class="form-control form-control-sm"
+                       accept=".pdf,.jpg,.jpeg,.png" required>
+              </div>
+              <div class="col-12 text-end">
+                <button type="submit" class="btn btn-success btn-sm px-4">
+                  <i class="bi bi-upload me-1"></i> Upload Document
+                </button>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      {# Document list #}
+      <div class="card-body p-0">
+        {% if member.documents.all %}
+        <div class="table-responsive">
+          <table class="table table-sm table-hover mb-0">
+            <thead class="table-light">
+              <tr>
+                <th>Type</th>
+                <th>Title</th>
+                <th>Uploaded</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for doc in member.documents.all %}
+              <tr>
+                <td class="small text-muted">{{ doc.get_doc_type_display }}</td>
+                <td>
+                  <a href="{{ doc.file.url }}" target="_blank" rel="noopener"
+                     class="text-decoration-none">
+                    <i class="bi bi-file-earmark me-1"></i>{{ doc.title }}
+                  </a>
+                </td>
+                <td class="small text-muted">{{ doc.uploaded_at|date:"d M Y" }}</td>
+                <td>
+                  {% if doc.is_verified %}
+                    <span class="badge bg-success">
+                      <i class="bi bi-check-circle me-1"></i>Verified
+                    </span>
+                  {% else %}
+                    <span class="badge bg-secondary">Pending Review</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <form method="post"
+                        action="{% url 'members:delete-document' doc.pk %}"
+                        onsubmit="return confirm('Delete this document?')">
+                    {% csrf_token %}
+                    <button type="submit"
+                            class="btn btn-outline-danger btn-sm py-0 px-2">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </form>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted p-3 mb-0 small">
+          <i class="bi bi-inbox me-1"></i>
+          No documents uploaded yet. Click <strong>Upload</strong> to add supporting documents.
+        </p>
+        {% endif %}
+      </div>
+    </div>
+
+  </div>{# /col-lg-8 #}
+</div>{# /row #}
+
+{% endblock %}

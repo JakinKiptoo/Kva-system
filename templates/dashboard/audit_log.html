@@ -1,0 +1,89 @@
+{% extends "_staff_base.html" %}
+{% block title %}Audit Log — KVA{% endblock %}
+{% block page_title %}System Audit Log{% endblock %}
+
+{% block staff_content %}
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom py-3">
+    <form method="get" class="row g-2 align-items-end">
+      <div class="col-auto">
+        <select name="action" class="form-select form-select-sm">
+          <option value="">All Actions</option>
+          {% for val, label in action_choices %}
+          <option value="{{ val }}" {% if action_filter == val %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-auto">
+        <input type="text" name="user" value="{{ user_filter|default:'' }}"
+               class="form-control form-control-sm" placeholder="Filter by user email…">
+      </div>
+      <div class="col-auto">
+        <button type="submit" class="btn btn-sm btn-success">Filter</button>
+        <a href="{% url 'dashboard:audit-log' %}" class="btn btn-sm btn-outline-secondary ms-1">Clear</a>
+      </div>
+    </form>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Time</th><th>User</th><th>Action</th>
+          <th>Model</th><th>Object</th><th>Description</th><th>IP</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in page_obj %}
+        <tr style="font-size:.85rem;">
+          <td class="text-muted text-nowrap">{{ log.timestamp|date:"d M Y H:i:s" }}</td>
+          <td>{{ log.user.email|default:"System" }}</td>
+          <td>
+            <span class="badge
+              {% if log.action == 'CREATE' %}bg-success
+              {% elif log.action == 'DELETE' %}bg-danger
+              {% elif log.action == 'LOGIN' or log.action == 'LOGOUT' %}bg-primary
+              {% elif log.action == 'EXPORT' %}bg-warning text-dark
+              {% elif log.action == 'APPROVE' %}bg-success
+              {% elif log.action == 'REJECT' %}bg-danger
+              {% else %}bg-secondary{% endif %}">
+              {{ log.action }}
+            </span>
+          </td>
+          <td class="text-muted">{{ log.model_name|default:"—" }}</td>
+          <td><code class="small">{{ log.object_repr|truncatechars:30|default:"—" }}</code></td>
+          <td class="text-muted small">{{ log.description|truncatechars:60|default:"—" }}</td>
+          <td class="text-muted small">{{ log.ip_address|default:"—" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-muted py-4">No audit entries found.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if page_obj.has_other_pages %}
+  <div class="card-footer bg-white border-top py-2 d-flex justify-content-between align-items-center">
+    <small class="text-muted">
+      Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+      &nbsp;·&nbsp; {{ page_obj.paginator.count }} entries
+    </small>
+    <nav>
+      <ul class="pagination pagination-sm mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.previous_page_number }}&action={{ action_filter|default:'' }}&user={{ user_filter|default:'' }}">‹</a>
+        </li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">{{ page_obj.number }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item">
+          <a class="page-link" href="?page={{ page_obj.next_page_number }}&action={{ action_filter|default:'' }}&user={{ user_filter|default:'' }}">›</a>
+        </li>
+        {% endif %}
+      </ul>
+    </nav>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

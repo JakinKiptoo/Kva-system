@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>{% block doc_title %}KVA Report{% endblock %}</title>
+<style>
+  /* ── WeasyPrint page setup ── */
+  @page {
+    size: A4 portrait;
+    margin: 18mm 15mm 22mm 15mm;
+
+    @top-center {
+      content: "Kenya Veterinary Association — Confidential";
+      font-size: 7.5pt;
+      color: #888;
+      font-family: "DejaVu Sans", Arial, sans-serif;
+    }
+
+    @bottom-left {
+      content: "Generated: {% block footer_date %}{% endblock %}";
+      font-size: 7pt;
+      color: #aaa;
+      font-family: "DejaVu Sans", Arial, sans-serif;
+    }
+
+    @bottom-right {
+      content: "Page " counter(page) " of " counter(pages);
+      font-size: 7pt;
+      color: #aaa;
+      font-family: "DejaVu Sans", Arial, sans-serif;
+    }
+  }
+
+  /* ── Typography ── */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: "DejaVu Sans", Arial, sans-serif;
+    font-size: 9.5pt;
+    color: #1a1a1a;
+    line-height: 1.4;
+  }
+
+  /* ── KVA brand colours ── */
+  :root {
+    --kva-green:      #1F6B35;
+    --kva-green-dark: #154d26;
+    --kva-gold:       #C8960C;
+    --border-light:   #d0e8d8;
+  }
+
+  /* ── Report header block ── */
+  .report-header {
+    border-bottom: 3px solid var(--kva-green);
+    padding-bottom: 8pt;
+    margin-bottom: 14pt;
+  }
+  .report-header .org-name {
+    font-size: 14pt;
+    font-weight: bold;
+    color: var(--kva-green);
+    letter-spacing: .03em;
+  }
+  .report-header .report-title {
+    font-size: 11pt;
+    font-weight: bold;
+    color: #333;
+    margin-top: 2pt;
+  }
+  .report-header .report-meta {
+    font-size: 7.5pt;
+    color: #666;
+    margin-top: 3pt;
+  }
+
+  /* ── Summary stat boxes ── */
+  .stat-row {
+    display: flex;
+    gap: 8pt;
+    margin-bottom: 14pt;
+  }
+  .stat-box {
+    flex: 1;
+    border: 1px solid var(--border-light);
+    border-top: 3px solid var(--kva-green);
+    border-radius: 4pt;
+    padding: 6pt 8pt;
+  }
+  .stat-box .label { font-size: 7pt; color: #888; text-transform: uppercase; letter-spacing: .05em; }
+  .stat-box .value { font-size: 13pt; font-weight: bold; color: var(--kva-green); margin-top: 1pt; }
+  .stat-box .sub   { font-size: 7pt; color: #999; }
+
+  /* ── Data tables ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.5pt;
+    margin-bottom: 14pt;
+  }
+  thead tr {
+    background: var(--kva-green);
+    color: white;
+  }
+  thead th {
+    padding: 5pt 6pt;
+    text-align: left;
+    font-weight: bold;
+    font-size: 7.5pt;
+    letter-spacing: .03em;
+  }
+  tbody tr:nth-child(even) { background: #f4faf6; }
+  tbody tr:nth-child(odd)  { background: #ffffff; }
+  tbody td {
+    padding: 4pt 6pt;
+    vertical-align: top;
+    border-bottom: .5pt solid #e0e0e0;
+  }
+  tbody tr:last-child td { border-bottom: none; }
+  tfoot td {
+    font-weight: bold;
+    border-top: 1.5pt solid var(--kva-green);
+    padding: 4pt 6pt;
+    background: #eaf4ee;
+  }
+
+  /* ── Section heading (used between grouped blocks) ── */
+  .section-title {
+    font-size: 9pt;
+    font-weight: bold;
+    color: var(--kva-green);
+    border-left: 3pt solid var(--kva-gold);
+    padding-left: 6pt;
+    margin: 12pt 0 6pt 0;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+
+  /* ── Badges / status pills ── */
+  .badge {
+    display: inline-block;
+    padding: 1pt 5pt;
+    border-radius: 3pt;
+    font-size: 7pt;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .badge-active    { background: #d4edda; color: #155724; }
+  .badge-expired   { background: #f8d7da; color: #721c24; }
+  .badge-suspended { background: #fff3cd; color: #856404; }
+  .badge-inactive  { background: #e2e3e5; color: #383d41; }
+  .badge-paid      { background: #d4edda; color: #155724; }
+  .badge-pending   { background: #cce5ff; color: #004085; }
+  .badge-overdue   { background: #f8d7da; color: #721c24; }
+  .badge-winner    { background: #fff3cd; color: #856404; border: 1pt solid var(--kva-gold); }
+
+  /* ── Page break helpers ── */
+  .page-break-before { page-break-before: always; }
+  .avoid-break       { page-break-inside: avoid; }
+
+  /* ── Utility ── */
+  .text-right  { text-align: right; }
+  .text-center { text-align: center; }
+  .text-muted  { color: #777; }
+  .fw-bold     { font-weight: bold; }
+  .small       { font-size: 7.5pt; }
+  .mono        { font-family: "DejaVu Sans Mono", monospace; font-size: 8pt; }
+</style>
+{% block extra_css %}{% endblock %}
+</head>
+<body>
+
+{# ── KVA Report Header — rendered on first page ── #}
+<div class="report-header">
+  <div class="org-name">Kenya Veterinary Association</div>
+  <div class="report-title">{% block report_title %}Report{% endblock %}</div>
+  <div class="report-meta">{% block report_meta %}{% endblock %}</div>
+</div>
+
+{% block content %}{% endblock %}
+
+</body>
+</html>

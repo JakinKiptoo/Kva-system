@@ -1,0 +1,133 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Communications — KVA Portal{% endblock %}
+{% block page_title %}Notices &amp; Communications{% endblock %}
+
+{% block portal_content %}
+
+{# ── Tab navigation ── #}
+<ul class="nav nav-tabs mb-4" id="commsTabs" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" id="sms-tab"
+            data-bs-toggle="tab" data-bs-target="#sms-pane"
+            type="button" role="tab">
+      <i class="bi bi-chat-dots me-1"></i>
+      SMS
+      {% if sms_logs %}
+        <span class="badge bg-secondary ms-1">{{ sms_logs|length }}</span>
+      {% endif %}
+    </button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" id="email-tab"
+            data-bs-toggle="tab" data-bs-target="#email-pane"
+            type="button" role="tab">
+      <i class="bi bi-envelope me-1"></i>
+      Email
+      {% if email_logs %}
+        <span class="badge bg-secondary ms-1">{{ email_logs|length }}</span>
+      {% endif %}
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content" id="commsTabContent">
+
+  {# ── SMS Tab ── #}
+  <div class="tab-pane fade show active" id="sms-pane" role="tabpanel">
+    {% if sms_logs %}
+    <div class="card border-0 shadow-sm">
+      <div class="table-responsive">
+        <table class="table table-hover table-sm mb-0">
+          <thead class="table-light">
+            <tr class="small">
+              <th>Date &amp; Time</th>
+              <th>Message</th>
+              <th>Status</th>
+              <th>Delivered</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for sms in sms_logs %}
+            <tr class="small align-top">
+              <td class="text-muted text-nowrap">
+                {{ sms.sent_at|date:"d M Y H:i" }}
+              </td>
+              <td style="max-width:400px;">
+                <div class="text-break">{{ sms.message }}</div>
+                {% if sms.at_cost %}
+                  <div class="text-muted" style="font-size:.75rem;">
+                    Cost: {{ sms.at_cost }} &nbsp;|&nbsp; Net: {{ sms.at_network_code }}
+                  </div>
+                {% endif %}
+              </td>
+              <td>
+                <span class="badge
+                  {% if sms.status == 'DELIVERED' %}bg-success
+                  {% elif sms.status == 'SENT' %}bg-info text-dark
+                  {% elif sms.status == 'FAILED' %}bg-danger
+                  {% else %}bg-secondary{% endif %}">
+                  {{ sms.get_status_display }}
+                </span>
+              </td>
+              <td class="text-muted">
+                {{ sms.delivered_at|date:"H:i"|default:"—" }}
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm text-center p-5">
+      <i class="bi bi-chat-dots text-muted fs-1 mb-3 d-block"></i>
+      <p class="text-muted mb-0">No SMS messages have been sent to your account yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+  {# ── Email Tab ── #}
+  <div class="tab-pane fade" id="email-pane" role="tabpanel">
+    {% if email_logs %}
+    <div class="row g-3">
+      {% for email in email_logs %}
+      <div class="col-12">
+        <div class="card border-0 shadow-sm">
+          <div class="card-header bg-white py-2 d-flex justify-content-between
+                      align-items-center flex-wrap gap-2">
+            <div>
+              <i class="bi bi-envelope me-1 text-success"></i>
+              <strong class="small">{{ email.subject }}</strong>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge
+                {% if email.status == 'SENT' or email.status == 'DELIVERED' %}bg-success
+                {% elif email.status == 'FAILED' %}bg-danger
+                {% else %}bg-secondary{% endif %}">
+                {{ email.get_status_display }}
+              </span>
+              <span class="text-muted small">
+                {{ email.sent_at|date:"d M Y H:i" }}
+              </span>
+            </div>
+          </div>
+          {% if email.body_text %}
+          <div class="card-body py-2">
+            <pre class="mb-0 small text-muted" style="white-space:pre-wrap;font-family:inherit;">{{ email.body_text|truncatechars:400 }}</pre>
+          </div>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="card border-0 shadow-sm text-center p-5">
+      <i class="bi bi-envelope text-muted fs-1 mb-3 d-block"></i>
+      <p class="text-muted mb-0">No emails have been sent to your account yet.</p>
+    </div>
+    {% endif %}
+  </div>
+
+</div>{# /tab-content #}
+
+{% endblock %}

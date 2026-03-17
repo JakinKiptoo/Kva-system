@@ -1,0 +1,170 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Membership Card — KVA Portal{% endblock %}
+{% block page_title %}Membership Card{% endblock %}
+
+{% block portal_content %}
+
+<div class="row justify-content-center">
+  <div class="col-12 col-md-8 col-lg-6">
+
+    {# ── Expiry alert banner ── #}
+    {% if is_expired %}
+    <div class="alert alert-danger d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+      <div>
+        <strong>Your membership has expired.</strong>
+        Please pay your subscription renewal to restore active status.
+        <a href="{% url 'members:statements' %}" class="alert-link ms-1">
+          View invoices →
+        </a>
+      </div>
+    </div>
+    {% elif days_until_expiry is not None and days_until_expiry <= 30 %}
+    <div class="alert alert-warning d-flex align-items-center gap-2 mb-4">
+      <i class="bi bi-clock-history fs-5"></i>
+      <div>
+        Your membership expires in <strong>{{ days_until_expiry }} day(s)</strong>.
+        Renew now to avoid disruption.
+        <a href="{% url 'members:statements' %}" class="alert-link ms-1">
+          Renew now →
+        </a>
+      </div>
+    </div>
+    {% endif %}
+
+    {# ── The Card ── #}
+    <div class="card border-0 shadow"
+         style="border-radius:16px; overflow:hidden;">
+
+      {# Card header — KVA green band #}
+      <div class="p-4 text-white d-flex justify-content-between align-items-start"
+           style="background: linear-gradient(135deg, #1F6B35 0%, #154d26 100%);">
+        <div>
+          <div class="fw-bold fs-5 mb-0">Kenya Veterinary Association</div>
+          <div class="opacity-75 small">Official Member Card</div>
+        </div>
+        <i class="bi bi-shield-check fs-1 opacity-50"></i>
+      </div>
+
+      {# Card body #}
+      <div class="card-body p-4">
+        <div class="row g-4 align-items-center">
+
+          {# Photo #}
+          <div class="col-auto">
+            {% if member.profile_photo %}
+              <img src="{{ member.profile_photo.url }}"
+                   alt="{{ member.user.get_full_name }}"
+                   class="rounded-3 border border-3 border-success"
+                   style="width:100px;height:100px;object-fit:cover;">
+            {% else %}
+              <div class="rounded-3 bg-secondary bg-opacity-10 border d-flex
+                          align-items-center justify-content-center"
+                   style="width:100px;height:100px;">
+                <i class="bi bi-person text-secondary" style="font-size:3rem;"></i>
+              </div>
+            {% endif %}
+          </div>
+
+          {# Details #}
+          <div class="col">
+            <div class="fw-bold fs-5">{{ member.user.get_full_name }}</div>
+            <div class="text-muted small mb-2">{{ member.user.email }}</div>
+
+            <table class="table table-sm table-borderless mb-0 small">
+              <tbody>
+                <tr>
+                  <td class="text-muted ps-0 pe-3">Member No.</td>
+                  <td class="fw-semibold">{{ member.membership_number }}</td>
+                </tr>
+                <tr>
+                  <td class="text-muted ps-0 pe-3">Category</td>
+                  <td>{{ member.category.name }}</td>
+                </tr>
+                {% if member.subcategory %}
+                <tr>
+                  <td class="text-muted ps-0 pe-3">Sub-Cat.</td>
+                  <td>{{ member.subcategory.name }}</td>
+                </tr>
+                {% endif %}
+                <tr>
+                  <td class="text-muted ps-0 pe-3">Valid Until</td>
+                  <td class="{% if is_expired %}text-danger fw-bold{% endif %}">
+                    {{ member.membership_expiry|date:"d M Y"|default:"—" }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+        </div>{# /row #}
+      </div>
+
+      {# Card footer — status strip #}
+      <div class="px-4 py-3 d-flex justify-content-between align-items-center
+                  border-top"
+           style="background:#f8f9fa;">
+        <span class="badge fs-6
+          {% if member.status == 'ACTIVE' and not is_expired %}bg-success
+          {% elif is_expired or member.status == 'EXPIRED' %}bg-danger
+          {% elif member.status == 'SUSPENDED' %}bg-warning text-dark
+          {% else %}bg-secondary{% endif %}">
+          <i class="bi bi-{% if member.status == 'ACTIVE' and not is_expired %}check-circle
+                           {% elif is_expired %}x-circle
+                           {% else %}dash-circle{% endif %} me-1"></i>
+          {{ member.get_status_display }}
+        </span>
+
+        {# QR code placeholder — replace src with a real QR library in production #}
+        <div class="text-center">
+          <div class="bg-white border rounded p-2 d-inline-block"
+               style="line-height:0;" title="Scan to verify membership">
+            <svg width="64" height="64" viewBox="0 0 64 64" fill="none"
+                 xmlns="http://www.w3.org/2000/svg" aria-label="QR placeholder">
+              {# Outer squares #}
+              <rect x="2"  y="2"  width="20" height="20" rx="2" fill="#1F6B35"/>
+              <rect x="5"  y="5"  width="14" height="14" rx="1" fill="white"/>
+              <rect x="8"  y="8"  width="8"  height="8"  rx="1" fill="#1F6B35"/>
+              <rect x="42" y="2"  width="20" height="20" rx="2" fill="#1F6B35"/>
+              <rect x="45" y="5"  width="14" height="14" rx="1" fill="white"/>
+              <rect x="48" y="8"  width="8"  height="8"  rx="1" fill="#1F6B35"/>
+              <rect x="2"  y="42" width="20" height="20" rx="2" fill="#1F6B35"/>
+              <rect x="5"  y="45" width="14" height="14" rx="1" fill="white"/>
+              <rect x="8"  y="48" width="8"  height="8"  rx="1" fill="#1F6B35"/>
+              {# Filler dots — represent data #}
+              <rect x="26" y="4"  width="4" height="4" fill="#1F6B35"/>
+              <rect x="32" y="4"  width="4" height="4" fill="#1F6B35"/>
+              <rect x="26" y="10" width="4" height="4" fill="#1F6B35"/>
+              <rect x="26" y="26" width="4" height="4" fill="#1F6B35"/>
+              <rect x="32" y="32" width="4" height="4" fill="#1F6B35"/>
+              <rect x="38" y="26" width="4" height="4" fill="#1F6B35"/>
+              <rect x="44" y="32" width="4" height="4" fill="#1F6B35"/>
+              <rect x="50" y="38" width="4" height="4" fill="#1F6B35"/>
+              <rect x="26" y="44" width="4" height="4" fill="#1F6B35"/>
+              <rect x="32" y="50" width="4" height="4" fill="#1F6B35"/>
+              <rect x="38" y="44" width="4" height="4" fill="#1F6B35"/>
+              <rect x="56" y="44" width="4" height="4" fill="#1F6B35"/>
+            </svg>
+          </div>
+          <div class="text-muted mt-1" style="font-size:0.65rem;">Scan to verify</div>
+        </div>
+      </div>
+
+    </div>{# /card #}
+
+    {# ── Actions ── #}
+    <div class="d-flex gap-2 mt-3 justify-content-center flex-wrap">
+      <button onclick="window.print()" class="btn btn-outline-success btn-sm">
+        <i class="bi bi-printer me-1"></i> Print Card
+      </button>
+      {% if is_expired or member.status != 'ACTIVE' %}
+      <a href="{% url 'members:statements' %}" class="btn btn-success btn-sm">
+        <i class="bi bi-arrow-up-circle me-1"></i> Renew Membership
+      </a>
+      {% endif %}
+    </div>
+
+  </div>
+</div>
+
+{% endblock %}

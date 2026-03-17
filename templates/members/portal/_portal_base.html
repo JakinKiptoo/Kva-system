@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{# Portal layout wrapper — all portal pages extend this, not base.html directly #}
+{# Provides: two-column sidebar/main layout, page title header             #}
+
+{% block content %}
+<div class="container-fluid">
+  <div class="row">
+
+    {# ── Left sidebar (hidden on mobile; toggled by navbar hamburger) ── #}
+    <nav class="col-md-2 d-none d-md-block sidebar py-3 ps-3 pe-2">
+      {% include "members/portal/_sidebar.html" %}
+    </nav>
+
+    {# ── Main content area ── #}
+    <main class="col-md-10 ms-sm-auto px-4 py-4">
+
+      {# Page header #}
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+          <h2 class="h4 fw-bold mb-0">{% block page_title %}{% endblock %}</h2>
+          <small class="text-muted">
+            Member No. <strong>{{ member.membership_number }}</strong>
+            &nbsp;|&nbsp;
+            <span class="badge
+              {% if member.status == 'ACTIVE' %}bg-success
+              {% elif member.status == 'EXPIRED' %}bg-danger
+              {% elif member.status == 'SUSPENDED' %}bg-warning text-dark
+              {% else %}bg-secondary{% endif %} fw-normal">
+              {{ member.get_status_display }}
+            </span>
+          </small>
+        </div>
+        {% block page_actions %}{% endblock %}
+      </div>
+
+      {# Page body #}
+      {% block portal_content %}{% endblock %}
+
+    </main>
+  </div>
+</div>
+{% endblock %}

@@ -14,22 +14,42 @@ from pathlib import Path
 import os
 from dotenv import load_dotenv
 
-load_dotenv()
+# Load environment variables from .env file
+
+# Build paths inside the project like this: BASE_DIR / 'subdir'.
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(os.path.join(BASE_DIR, '.env'))
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# ADD THIS: Auto-create logs directory if it doesn't exist
+LOGS_DIR = BASE_DIR / 'logs'
+if not LOGS_DIR.exists():
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
 
-# Quick-start development settings - unsuitable for production
 # See https://docs.djangoproject.com/en/5.2/howto/deployment/checklist/
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-j$7vj_*51+m1qgd*2$8mx#6njxu41!71-@hww*+g2gf10wahdi'
+SECRET_KEY = os.getenv('SECRET_KEY')
+
+
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.getenv('DEBUG', 'True') == 'True'
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = os.getenv('ALLOWED_HOSTS').split(',')
+
+# Extra Safety Settings for Production
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    # Recommended additions for production:
+    SECURE_SSL_REDIRECT = True
+    SECURE_HSTS_SECONDS = 31536000  # 1 year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
 
 
 # Application definition
@@ -44,7 +64,11 @@ INSTALLED_APPS = [
     'accounts',
     'members',
     'payments',
-    'voting',
+    'voting', 
+    'notifications', 
+    'dashboard',
+    'events', 
+    'reports',
 ]
 
 MIDDLEWARE = [
@@ -62,7 +86,7 @@ ROOT_URLCONF = 'config.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [
@@ -92,12 +116,14 @@ EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
 EMAIL_HOST = 'smtp.gmail.com'
 EMAIL_PORT = 587
 EMAIL_USE_TLS = True
-EMAIL_HOST_USER = 'jakin.kiptoo@gmail.com'
-EMAIL_HOST_PASSWORD = 'txgkjxnasytiyxsj'
+EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER')
+EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD')
 
 AUTH_USER_MODEL = 'accounts.User'
 
-
+LOGIN_URL           = "accounts:login"
+LOGIN_REDIRECT_URL  = "members:dashboard"
+LOGOUT_REDIRECT_URL = "accounts:login"
 
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
@@ -134,8 +160,74 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+STATICFILES_DIRS = [BASE_DIR / 'static']
+
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+
+# ── 6. Africa's Talking (SMS) ─────────────────────────────────────────────────
+AFRICASTALKING_USERNAME = os.environ.get("AT_USERNAME", "sandbox")
+AFRICASTALKING_API_KEY  = os.environ.get("AT_API_KEY",  "")
+AFRICASTALKING_SENDER   = os.environ.get("AT_SENDER",   "KVA")  # short code or name
+
+
+# ── 7. Safaricom Daraja (M-Pesa) ──────────────────────────────────────────────
+MPESA_ENVIRONMENT        = os.environ.get("MPESA_ENV",             "sandbox")  # "sandbox" or "production"
+MPESA_CONSUMER_KEY       = os.environ.get("MPESA_CONSUMER_KEY",    "")
+MPESA_CONSUMER_SECRET    = os.environ.get("MPESA_CONSUMER_SECRET", "")
+MPESA_SHORTCODE          = os.environ.get("MPESA_SHORTCODE",       "")
+MPESA_PASSKEY            = os.environ.get("MPESA_PASSKEY",         "")
+MPESA_CALLBACK_URL       = os.environ.get("MPESA_CALLBACK_URL",    "https://yourdomain.com/payments/mpesa/callback/")
+MPESA_TRANSACTION_TYPE   = "CustomerPayBillOnline"
+
+# ── 9. Logging ────────────────────────────────────────────────────────────────
+# reports/services.py uses logger = logging.getLogger(__name__)
+# This config sends WARNING+ to console and DEBUG+ from reports/services to file.
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "{levelname} {asctime} {module} {message}",
+            "style": "{",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+        "reports_file": {
+            "class": "logging.FileHandler",
+            "filename": BASE_DIR / "logs" / "reports.log",
+            "formatter": "verbose",
+        },
+    },
+    "loggers": {
+        "reports.services": {
+            "handlers":  ["console", "reports_file"],
+            "level":     "DEBUG",
+            "propagate": False,
+        },
+        "django": {
+            "handlers": ["console"],
+            "level":    "WARNING",
+        },
+    },
+}
+
+
+# ── 10. WeasyPrint (PDF) ──────────────────────────────────────────────────────
+# WeasyPrint on WSL/Ubuntu may need these system packages:
+#   sudo apt-get install -y libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz0b \
+#                           libfontconfig1 libcairo2 libgdk-pixbuf2.0-0
+# No Django settings needed — just ensure weasyprint is in requirements.txt
+
+

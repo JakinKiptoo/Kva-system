@@ -1,0 +1,141 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Events — KVA Portal{% endblock %}
+{% block page_title %}Events &amp; CPD{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'events:my-tickets' %}" class="btn btn-outline-success btn-sm">
+  <i class="bi bi-ticket-perforated me-1"></i> My Tickets
+</a>
+{% endblock %}
+
+{% block portal_content %}
+
+{# ── Category filter pills ── #}
+<div class="mb-4 d-flex flex-wrap gap-2">
+  <a href="{% url 'events:event-list' %}"
+     class="btn btn-sm {% if not selected_cat %}btn-success{% else %}btn-outline-secondary{% endif %}">
+    All
+  </a>
+  {% for cat in categories %}
+  <a href="?category={{ cat.pk }}"
+     class="btn btn-sm {% if selected_cat == cat.pk %}btn-success{% else %}btn-outline-secondary{% endif %}">
+    {{ cat.name }}
+  </a>
+  {% endfor %}
+</div>
+
+{# ── Upcoming events ── #}
+{% if page_obj %}
+<div class="row g-4 mb-5">
+  {% for event in page_obj %}
+  {% with my_purchase=purchase_map|default:None %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card border-0 shadow-sm h-100">
+      {% if event.banner %}
+      <img src="{{ event.banner.url }}" class="card-img-top" alt="{{ event.title }}"
+           style="height:160px;object-fit:cover;">
+      {% else %}
+      <div class="card-img-top d-flex align-items-center justify-content-center"
+           style="height:120px;background:var(--kva-green-light);">
+        <i class="bi bi-calendar-event text-success" style="font-size:2.5rem;"></i>
+      </div>
+      {% endif %}
+
+      <div class="card-body d-flex flex-column">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="badge bg-light text-dark border small">{{ event.category.name }}</span>
+          {% if event.status == 'ONGOING' %}
+            <span class="badge bg-success">Live</span>
+          {% elif event.is_registration_open %}
+            <span class="badge bg-primary">Open</span>
+          {% else %}
+            <span class="badge bg-secondary">Registration Closed</span>
+          {% endif %}
+        </div>
+
+        <h6 class="fw-bold mb-1">{{ event.title }}</h6>
+        <p class="text-muted small mb-2">{{ event.description|truncatewords:20 }}</p>
+
+        <div class="small text-muted mb-3">
+          <div><i class="bi bi-calendar3 me-1"></i>
+            {{ event.start_datetime|date:"d M Y H:i" }}
+          </div>
+          <div class="mt-1">
+            {% if event.is_virtual %}
+              <i class="bi bi-camera-video me-1"></i>Virtual Event
+            {% else %}
+              <i class="bi bi-geo-alt me-1"></i>{{ event.venue|default:"TBA" }}{% if event.county %}, {{ event.county }}{% endif %}
+            {% endif %}
+          </div>
+          {% if event.seats_remaining is not None %}
+          <div class="mt-1">
+            <i class="bi bi-people me-1"></i>
+            {% if event.seats_remaining == 0 %}
+              <span class="text-danger fw-bold">Fully booked</span>
+            {% else %}
+              {{ event.seats_remaining }} place{{ event.seats_remaining|pluralize }} left
+            {% endif %}
+          </div>
+          {% endif %}
+        </div>
+
+        <div class="mt-auto">
+          <a href="{% url 'events:event-detail' event.slug %}"
+             class="btn btn-success w-100 fw-semibold">
+            View Details
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endwith %}
+  {% endfor %}
+</div>
+
+{# Pagination #}
+{% if page_obj.has_other_pages %}
+<nav class="d-flex justify-content-center mb-4">
+  <ul class="pagination">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}{% if selected_cat %}&category={{ selected_cat }}{% endif %}">‹</a></li>
+    {% endif %}
+    <li class="page-item disabled"><span class="page-link">{{ page_obj.number }} / {{ page_obj.paginator.num_pages }}</span></li>
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}{% if selected_cat %}&category={{ selected_cat }}{% endif %}">›</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}
+
+{% else %}
+<div class="card border-0 shadow-sm text-center p-5 mb-4">
+  <i class="bi bi-calendar-x text-muted fs-1 mb-3 d-block"></i>
+  <h5 class="text-muted">No upcoming events</h5>
+  <p class="text-muted small mb-0">Check back soon or contact the KVA secretariat.</p>
+</div>
+{% endif %}
+
+{# ── Past events ── #}
+{% if past_events %}
+<h6 class="fw-semibold text-muted mb-3 border-top pt-4">Recent Past Events</h6>
+<div class="row g-3">
+  {% for event in past_events %}
+  <div class="col-12 col-md-6 col-xl-4">
+    <div class="card border-0 shadow-sm h-100 opacity-75">
+      <div class="card-body py-3">
+        <div class="d-flex justify-content-between mb-1">
+          <span class="badge bg-secondary small">{{ event.category.name }}</span>
+          <span class="badge bg-light text-dark border small">Completed</span>
+        </div>
+        <div class="fw-semibold">{{ event.title }}</div>
+        <div class="text-muted small mt-1">
+          <i class="bi bi-calendar3 me-1"></i>{{ event.start_datetime|date:"d M Y" }}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% endblock %}

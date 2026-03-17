@@ -1,0 +1,124 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}My Tickets — KVA{% endblock %}
+{% block page_title %}My Event Tickets{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'events:event-list' %}" class="btn btn-outline-success btn-sm">
+  <i class="bi bi-calendar-event me-1"></i>Browse Events
+</a>
+{% endblock %}
+
+{% block portal_content %}
+
+{% if pending %}
+<div class="alert alert-warning d-flex align-items-start gap-2">
+  <i class="bi bi-clock-fill mt-1 flex-shrink-0"></i>
+  <div>
+    <strong>{{ pending|length }} registration{{ pending|length|pluralize }} awaiting payment.</strong>
+    Complete payment to secure your place.
+  </div>
+</div>
+{% endif %}
+
+{# ── Upcoming confirmed ── #}
+<h6 class="fw-semibold mb-3">
+  <i class="bi bi-calendar-check me-1 text-success"></i>Upcoming Registrations
+</h6>
+
+{% if upcoming %}
+<div class="row g-3 mb-4">
+  {% for p in upcoming %}
+  <div class="col-12 col-md-6">
+    <div class="card border-0 shadow-sm h-100 border-start border-4 border-success">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="fw-bold">{{ p.ticket.event.title }}</span>
+          <span class="badge bg-success">Confirmed</span>
+        </div>
+        <div class="small text-muted mb-2">
+          <i class="bi bi-calendar3 me-1"></i>{{ p.ticket.event.start_datetime|date:"d M Y H:i" }}<br>
+          <i class="bi bi-geo-alt me-1"></i>{{ p.ticket.event.venue|default:"TBA" }}<br>
+          <i class="bi bi-ticket me-1"></i>{{ p.ticket.name }}
+          {% if not p.ticket.is_free %} — KES {{ p.ticket.price|floatformat:0 }}{% endif %}
+        </div>
+        <div class="border rounded p-2 bg-light text-center mb-2">
+          <div class="small text-muted">Reference Code</div>
+          <code class="fs-5 fw-bold">{{ p.reference_code }}</code>
+        </div>
+        <div class="small text-muted text-center">Show this code at the event entrance</div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<p class="text-muted small mb-4">No upcoming events registered.</p>
+{% endif %}
+
+{# ── Pending payment ── #}
+{% if pending %}
+<h6 class="fw-semibold mb-3 text-warning">
+  <i class="bi bi-clock me-1"></i>Pending Payment
+</h6>
+<div class="row g-3 mb-4">
+  {% for p in pending %}
+  <div class="col-12 col-md-6">
+    <div class="card border-0 shadow-sm h-100 border-start border-4 border-warning">
+      <div class="card-body">
+        <div class="d-flex justify-content-between mb-2">
+          <span class="fw-bold">{{ p.ticket.event.title }}</span>
+          <span class="badge bg-warning text-dark">Pending</span>
+        </div>
+        <div class="small text-muted mb-3">
+          <i class="bi bi-calendar3 me-1"></i>{{ p.ticket.event.start_datetime|date:"d M Y" }}<br>
+          <i class="bi bi-ticket me-1"></i>{{ p.ticket.name }} — KES {{ p.ticket.price|floatformat:0 }}
+        </div>
+        <div class="d-flex gap-2">
+          {% if p.invoice %}
+          <a href="{% url 'payments:invoice-detail' p.invoice.pk %}"
+             class="btn btn-warning btn-sm flex-grow-1">Pay Now</a>
+          {% endif %}
+          <form method="post" action="{% url 'events:cancel-ticket' p.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm"
+                    onclick="return confirm('Cancel this registration?')">Cancel</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{# ── Past events ── #}
+{% if past %}
+<h6 class="fw-semibold mb-3 text-muted border-top pt-4">Past Events Attended</h6>
+<div class="row g-3">
+  {% for p in past %}
+  <div class="col-12 col-md-6">
+    <div class="card border-0 shadow-sm h-100 opacity-75">
+      <div class="card-body py-3">
+        <div class="fw-semibold">{{ p.ticket.event.title }}</div>
+        <div class="small text-muted mt-1">
+          {{ p.ticket.event.start_datetime|date:"d M Y" }} ·
+          {{ p.ticket.name }}
+        </div>
+        <code class="small text-muted">{{ p.reference_code }}</code>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if not upcoming and not pending and not past %}
+<div class="card border-0 shadow-sm text-center p-5 mt-2">
+  <i class="bi bi-ticket text-muted fs-1 mb-3 d-block"></i>
+  <h5 class="text-muted">No tickets yet</h5>
+  <p class="text-muted small mb-3">Register for an event to see your tickets here.</p>
+  <a href="{% url 'events:event-list' %}" class="btn btn-success">Browse Events</a>
+</div>
+{% endif %}
+
+{% endblock %}

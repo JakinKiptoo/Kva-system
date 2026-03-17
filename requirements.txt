@@ -1,0 +1,12 @@
+
+# ── 11. Required packages summary (add to requirements.txt) ──────────────────
+#
+#   Django>=4.2
+#   psycopg2-binary>=2.9          # PostgreSQL driver (production)
+#   python-dateutil>=2.8
+#   weasyprint>=60.0
+#   openpyxl>=3.1.0
+#   pillow>=10.0                   # ImageField support
+#   python-decouple>=3.8           # .env loading  (or python-dotenv)
+#   africastalking>=1.2.5
+#   requests>=2.31                 # Daraja HTTP calls

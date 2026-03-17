@@ -1,0 +1,333 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Ballot — {{ election.title }} — KVA{% endblock %}
+{% block page_title %}{{ election.title }}{% endblock %}
+
+{% block extra_css %}
+<style>
+  /* ── Candidate card ── */
+  .candidate-card {
+    cursor: pointer;
+    border: 2px solid #dee2e6;
+    border-radius: 10px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+  }
+  .candidate-card:hover {
+    border-color: var(--kva-green);
+    box-shadow: 0 0 0 3px rgba(31,107,53,.12);
+  }
+  /* Selected state driven by the hidden radio */
+  .candidate-radio:checked ~ .candidate-card {
+    border-color: var(--kva-green);
+    background: var(--kva-green-light);
+    box-shadow: 0 0 0 3px rgba(31,107,53,.18);
+  }
+  .candidate-radio { position: absolute; opacity: 0; width: 0; height: 0; }
+
+  /* ── Position section ── */
+  .position-section {
+    border-left: 4px solid var(--kva-green);
+    padding-left: 1rem;
+  }
+  .position-error { border-left-color: #dc3545 !important; }
+
+  /* ── Ballot paper watermark area ── */
+  .ballot-header {
+    background: linear-gradient(135deg, #1F6B35 0%, #154d26 100%);
+    color: white;
+    border-radius: 12px 12px 0 0;
+  }
+
+  /* ── Print ── */
+  @media print {
+    .no-print { display: none !important; }
+  }
+</style>
+{% endblock %}
+
+{% block portal_content %}
+
+{# ── Already-voted hard lock — shown if browser back button is used ─────── #}
+{% if ballot.has_voted %}
+<div class="card border-0 shadow text-center" style="max-width:560px; margin:2rem auto;">
+  <div class="p-5 rounded-top" style="background:linear-gradient(135deg,#1F6B35 0%,#154d26 100%);">
+    <div class="rounded-circle bg-white d-inline-flex align-items-center justify-content-center mb-3"
+         style="width:88px;height:88px;">
+      <i class="bi bi-shield-lock-fill text-success" style="font-size:3rem;"></i>
+    </div>
+    <h3 class="fw-bold text-white mb-1">Ballot Already Submitted</h3>
+    <p class="text-white opacity-75 mb-0">Your vote for this election has been recorded.</p>
+  </div>
+  <div class="card-body p-5">
+    <p class="text-muted mb-4">
+      You voted on <strong>{{ ballot.voted_at|date:"d M Y \a\t H:i" }}</strong>.<br>
+      Each member may only vote once. Your ballot cannot be changed.
+    </p>
+    <div class="d-flex gap-2 justify-content-center flex-wrap">
+      <a href="{% url 'voting:vote-confirmation' election.pk %}" class="btn btn-success px-4">
+        <i class="bi bi-check2-circle me-1"></i> View My Confirmation
+      </a>
+      <a href="{% url 'voting:election-list' %}" class="btn btn-outline-secondary px-4">
+        <i class="bi bi-arrow-left me-1"></i> Back to Elections
+      </a>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<div style="max-width: 900px;">
+
+  {# ── Ballot header ── #}
+  <div class="card border-0 shadow mb-4">
+    <div class="ballot-header p-4">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="opacity-75 small text-uppercase fw-semibold mb-1">
+            Official Ballot Paper
+          </div>
+          <h3 class="fw-bold mb-1">{{ election.title }}</h3>
+          {% if election.description %}
+            <p class="opacity-75 mb-0 small">{{ election.description }}</p>
+          {% endif %}
+        </div>
+        <i class="bi bi-shield-check opacity-50" style="font-size:3rem;"></i>
+      </div>
+      <hr class="border-white opacity-25 my-3">
+      <div class="row g-3 small opacity-90">
+        <div class="col-auto">
+          <i class="bi bi-person-badge me-1"></i>
+          <strong>{{ member.user.get_full_name }}</strong>
+          &nbsp;·&nbsp; {{ member.membership_number }}
+        </div>
+        <div class="col-auto">
+          <i class="bi bi-clock me-1"></i>
+          Voting closes: {{ election.voting_end|date:"d M Y H:i" }}
+        </div>
+      </div>
+    </div>
+
+    {# Instructions #}
+    <div class="card-body bg-light border-bottom rounded-0 py-3">
+      <ul class="mb-0 small text-muted ps-3">
+        <li>Select <strong>one candidate</strong> for each position below.</li>
+        <li>Review your choices carefully before submitting — <strong>votes cannot be changed</strong> once submitted.</li>
+        <li>Your identity is protected. The ballot is anonymous.</li>
+      </ul>
+    </div>
+  </div>
+
+  {# ── Ballot Form ── #}
+  <form method="post" action="{% url 'voting:submit-vote' election.pk %}"
+        id="ballot-form" novalidate>
+    {% csrf_token %}
+
+    {# ── One section per position ── #}
+    {% for position in positions %}
+    {% with field_name="position_"|add:position.pk|stringformat:"s" %}
+    {% with field=form|default:None %}
+
+    <div class="card border-0 shadow-sm mb-4" id="position-{{ position.pk }}">
+      <div class="card-header bg-white py-3 border-bottom">
+        <div class="position-section {% if form %}{% with f=form %}{% if f|dictsort:"pk" %}{% endif %}{% endwith %}{% endif %}">
+          <h5 class="fw-bold mb-1">{{ forloop.counter }}. {{ position.title }}</h5>
+          {% if position.description %}
+            <p class="text-muted small mb-1">{{ position.description }}</p>
+          {% endif %}
+          <span class="badge bg-light text-dark border small">
+            Select 1
+            {% if position.max_winners > 1 %}({{ position.max_winners }} seats available){% endif %}
+          </span>
+        </div>
+      </div>
+
+      <div class="card-body">
+
+        {# Form errors for this position #}
+        {% if form %}
+          {% for err in form.errors|default:"{}" %}{% endfor %}
+        {% endif %}
+
+        {# Candidate grid #}
+        <div class="row g-3">
+          {% for candidate in position.candidates.all %}
+          {% if candidate.status == "APPROVED" %}
+          <div class="col-12 col-sm-6 col-lg-4">
+            <label class="d-block h-100 position-relative" style="cursor:pointer;">
+              <input type="radio"
+                     class="candidate-radio"
+                     name="{{ field_name }}"
+                     value="{{ candidate.pk }}"
+                     {% if form and form.is_bound %}
+                       {% with fname=form|default:None %}
+                       {% endwith %}
+                     {% endif %}
+                     required>
+              <div class="candidate-card p-3 h-100">
+                {# Candidate photo #}
+                <div class="text-center mb-2">
+                  {% if candidate.photo %}
+                    <img src="{{ candidate.photo.url }}"
+                         alt="{{ candidate.member.user.get_full_name }}"
+                         class="rounded-circle border border-2 border-secondary"
+                         style="width:80px;height:80px;object-fit:cover;">
+                  {% else %}
+                    <div class="rounded-circle bg-secondary bg-opacity-10 border
+                                d-inline-flex align-items-center justify-content-center"
+                         style="width:80px;height:80px;">
+                      <i class="bi bi-person text-secondary" style="font-size:2rem;"></i>
+                    </div>
+                  {% endif %}
+                </div>
+
+                {# Name + membership number #}
+                <div class="text-center">
+                  <div class="fw-bold">{{ candidate.member.user.get_full_name }}</div>
+                  <div class="text-muted small">{{ candidate.member.membership_number }}</div>
+                  {% if candidate.member.category %}
+                    <div class="small text-muted">{{ candidate.member.category.name }}</div>
+                  {% endif %}
+                </div>
+
+                {# Manifesto (collapsible) #}
+                {% if candidate.manifesto %}
+                <div class="mt-2">
+                  <button type="button"
+                          class="btn btn-link btn-sm p-0 text-success text-decoration-none"
+                          data-bs-toggle="collapse"
+                          data-bs-target="#manifesto-{{ candidate.pk }}"
+                          onclick="event.preventDefault(); event.stopPropagation();">
+                    <i class="bi bi-chevron-down me-1"></i>View Manifesto
+                  </button>
+                  <div class="collapse mt-2 text-start" id="manifesto-{{ candidate.pk }}">
+                    <div class="small text-muted border-top pt-2"
+                         style="max-height:150px;overflow-y:auto;">
+                      {{ candidate.manifesto|linebreaksbr }}
+                    </div>
+                  </div>
+                </div>
+                {% endif %}
+
+                {# Selection indicator #}
+                <div class="selected-indicator text-center mt-2 d-none">
+                  <span class="badge bg-success">
+                    <i class="bi bi-check-circle me-1"></i>Selected
+                  </span>
+                </div>
+              </div>
+            </label>
+          </div>
+          {% endif %}
+          {% empty %}
+          <div class="col-12">
+            <p class="text-muted small">No approved candidates for this position.</p>
+          </div>
+          {% endfor %}
+        </div>
+
+        {# Field-level error from form submission #}
+        {% if form and form.errors %}
+          {% with fname="position_"|add:position.pk|stringformat:"s" %}
+          {% if fname in form.errors %}
+          <div class="alert alert-danger mt-3 py-2 small">
+            <i class="bi bi-exclamation-triangle me-1"></i>
+            {{ form.errors|dictsort:"pk" }}
+            Please select a candidate for {{ position.title }}.
+          </div>
+          {% endif %}
+          {% endwith %}
+        {% endif %}
+
+      </div>
+    </div>
+    {% endwith %}
+    {% endwith %}
+    {% endfor %}
+
+    {# ── Non-field errors ── #}
+    {% if form and form.non_field_errors %}
+    <div class="alert alert-danger mb-4">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      {% for err in form.non_field_errors %}{{ err }}{% endfor %}
+    </div>
+    {% endif %}
+
+    {# ── Review + Submit section ── #}
+    <div class="card border-0 shadow-sm mb-4 bg-light">
+      <div class="card-body py-4 text-center">
+        <h6 class="fw-semibold mb-2">Ready to Submit?</h6>
+        <p class="text-muted small mb-3">
+          Once submitted, your vote <strong>cannot be changed</strong>.
+          Make sure you have selected a candidate for every position above.
+        </p>
+        <button type="submit"
+                id="submit-btn"
+                class="btn btn-success btn-lg px-5 fw-bold"
+                onclick="return confirmSubmit()">
+          <i class="bi bi-check2-circle me-2"></i>Submit My Ballot
+        </button>
+        <div class="mt-2">
+          <a href="{% url 'voting:election-list' %}" class="btn btn-link text-muted small">
+            Cancel and return
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </form>
+
+</div>
+</div>{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  // ── Candidate card visual selection feedback ──────────────────────────────
+  document.querySelectorAll('input[type="radio"].candidate-radio').forEach(radio => {
+    radio.addEventListener("change", function () {
+      // Clear all cards in this position group
+      const name = this.name;
+      document.querySelectorAll(`input[name="${name}"]`).forEach(r => {
+        const card = r.closest("label").querySelector(".candidate-card");
+        const indicator = card.querySelector(".selected-indicator");
+        card.style.borderColor = "";
+        card.style.background  = "";
+        if (indicator) indicator.classList.add("d-none");
+      });
+      // Highlight the selected card
+      const selectedCard = this.closest("label").querySelector(".candidate-card");
+      const indicator    = selectedCard.querySelector(".selected-indicator");
+      selectedCard.style.borderColor = "var(--kva-green)";
+      selectedCard.style.background  = "var(--kva-green-light, #e8f5ec)";
+      if (indicator) indicator.classList.remove("d-none");
+    });
+  });
+
+  // ── Confirm before submit ─────────────────────────────────────────────────
+  function confirmSubmit() {
+    // Check all required positions have a selection
+    const positions = document.querySelectorAll('[id^="position-"]');
+    let allSelected = true;
+    positions.forEach(section => {
+      const radios = section.querySelectorAll('input[type="radio"]');
+      if (radios.length === 0) return;
+      const checked = section.querySelector('input[type="radio"]:checked');
+      if (!checked) { allSelected = false; }
+    });
+
+    if (!allSelected) {
+      alert("Please select a candidate for every position before submitting.");
+      return false;
+    }
+
+    return confirm(
+      "Are you sure you want to submit your ballot?\n\n" +
+      "This action cannot be undone."
+    );
+  }
+
+  // ── Scroll to first error on page load ───────────────────────────────────
+  const firstError = document.querySelector('.alert-danger');
+  if (firstError) {
+    firstError.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+</script>
+{% endblock %}

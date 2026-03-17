@@ -1,0 +1,83 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Vote Recorded — KVA{% endblock %}
+{% block page_title %}Vote Recorded{% endblock %}
+
+{% block portal_content %}
+<div style="max-width:640px;">
+  <div class="card border-0 shadow text-center">
+
+    {# Green header band #}
+    <div class="p-5 rounded-top"
+         style="background:linear-gradient(135deg,#1F6B35 0%,#154d26 100%);">
+      <div class="rounded-circle bg-white d-inline-flex align-items-center
+                  justify-content-center mb-3" style="width:96px;height:96px;">
+        <i class="bi bi-check-circle-fill text-success" style="font-size:3.5rem;"></i>
+      </div>
+      <h2 class="fw-bold text-white mb-1">Vote Recorded!</h2>
+      <p class="text-white opacity-75 mb-0">
+        Your ballot has been successfully submitted.
+      </p>
+    </div>
+
+    <div class="card-body p-5">
+
+      <table class="table table-sm table-borderless text-start mb-4">
+        <tbody>
+          <tr>
+            <td class="text-muted small pe-3">Election</td>
+            <td class="fw-semibold">{{ election.title }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted small pe-3">Member</td>
+            <td>{{ member.user.get_full_name }}</td>
+          </tr>
+          <tr>
+            <td class="text-muted small pe-3">Member No.</td>
+            <td><code>{{ member.membership_number }}</code></td>
+          </tr>
+          {% if ballot.voted_at %}
+          <tr>
+            <td class="text-muted small pe-3">Time Cast</td>
+            <td>{{ ballot.voted_at|date:"d M Y H:i:s" }}</td>
+          </tr>
+          {% endif %}
+          <tr>
+            <td class="text-muted small pe-3">Ballot Token</td>
+            <td>
+              <code class="text-muted small">
+                …{{ ballot.token|stringformat:"s"|slice:"-12:" }}
+              </code>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="alert alert-info py-2 small text-start">
+        <i class="bi bi-shield-lock me-1"></i>
+        Your vote is anonymous. The ballot token above is your participation receipt
+        but does not reveal which candidates you selected.
+      </div>
+
+      <div class="d-flex gap-2 justify-content-center flex-wrap mt-4">
+        <a href="{% url 'voting:election-list' %}" class="btn btn-success px-4">
+          <i class="bi bi-arrow-left me-1"></i> Back to Elections
+        </a>
+        <a href="{% url 'members:dashboard' %}" class="btn btn-outline-secondary px-4">
+          <i class="bi bi-speedometer2 me-1"></i> My Dashboard
+        </a>
+      </div>
+
+    </div>
+  </div>
+
+  {% if election.status == "RESULTS" %}
+  <div class="text-center mt-3">
+    <a href="{% url 'voting:election-results' election.pk %}"
+       class="btn btn-outline-success">
+      <i class="bi bi-bar-chart me-1"></i> View Published Results
+    </a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

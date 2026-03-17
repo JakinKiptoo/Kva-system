@@ -1,0 +1,180 @@
+{% extends "members/portal/_portal_base.html" %}
+{% block title %}Results — {{ election.title }} — KVA{% endblock %}
+{% block page_title %}Election Results{% endblock %}
+
+{% block page_actions %}
+{% if show_download %}
+<div class="d-flex gap-2">
+  <a href="{% url 'reports:election-results-pdf' election.pk %}"
+     class="btn btn-outline-danger btn-sm no-print" target="_blank">
+    <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+  </a>
+  <a href="{% url 'reports:election-results-excel' election.pk %}"
+     class="btn btn-outline-success btn-sm no-print">
+    <i class="bi bi-file-earmark-excel me-1"></i> Excel
+  </a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+  .results-bar-bg {
+    background: #e9ecef;
+    border-radius: 6px;
+    height: 28px;
+    overflow: hidden;
+  }
+  .results-bar-fill {
+    background: linear-gradient(90deg, #1F6B35, #2d9e52);
+    height: 100%;
+    border-radius: 6px;
+    transition: width .6s ease;
+    min-width: 2px;
+  }
+  .winner-badge {
+    background: linear-gradient(135deg, #C8960C, #e8b020);
+    color: white;
+    font-size: .75rem;
+    border-radius: 12px;
+    padding: 2px 10px;
+    font-weight: 600;
+  }
+  .position-card { border-left: 4px solid var(--kva-green); }
+</style>
+{% endblock %}
+
+{% block portal_content %}
+
+{# ── Election summary ── #}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <div class="row g-3 text-center">
+      <div class="col-6 col-md-3">
+        <div class="text-muted small">Election</div>
+        <div class="fw-bold">{{ election.title }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="text-muted small">Ballots Issued</div>
+        <div class="fw-bold fs-5">{{ total_ballots_issued }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="text-muted small">Votes Cast</div>
+        <div class="fw-bold fs-5 text-success">{{ total_votes_cast }}</div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="text-muted small">Voter Turnout</div>
+        <div class="fw-bold fs-5
+          {% if turnout_pct >= 50 %}text-success
+          {% elif turnout_pct >= 30 %}text-warning
+          {% else %}text-danger{% endif %}">
+          {{ turnout_pct }}%
+        </div>
+      </div>
+    </div>
+
+    {# Turnout progress bar #}
+    <div class="mt-3">
+      <div class="results-bar-bg">
+        <div class="results-bar-fill"
+             style="width: {{ turnout_pct }}%;">
+        </div>
+      </div>
+      <div class="small text-muted mt-1 text-center">
+        {{ total_votes_cast }} of {{ total_ballots_issued }} eligible members voted
+      </div>
+    </div>
+  </div>
+</div>
+
+{# ── Per-position results ── #}
+{% for pd in positions_data %}
+{% with position=pd.position candidates=pd.candidates winner_count=pd.winner_count total=pd.total_votes %}
+
+<div class="card border-0 shadow-sm mb-4 position-card">
+  <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+    <div>
+      <h5 class="fw-bold mb-0">{{ position.title }}</h5>
+      {% if position.description %}
+        <div class="small text-muted">{{ position.description }}</div>
+      {% endif %}
+    </div>
+    <div class="text-end small text-muted">
+      {{ total }} vote{{ total|pluralize }}
+      {% if position.max_winners > 1 %}
+        &nbsp;·&nbsp; {{ position.max_winners }} seat{{ position.max_winners|pluralize }}
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card-body p-0">
+    {% for candidate in candidates %}
+    {% with rank=forloop.counter pct=candidate.vote_count|floatformat:0 %}
+
+    {# Calculate percentage width — done in template via a trick:
+       if total > 0, width = vote_count / total * 100
+       Django templates can't do division directly, so we use a workaround
+       via the widthratio tag. #}
+    <div class="px-4 py-3 {% if not forloop.last %}border-bottom{% endif %}">
+      <div class="d-flex align-items-center gap-3">
+
+        {# Rank number #}
+        <div class="fw-bold text-muted" style="width:1.5rem;text-align:right;">
+          {{ rank }}.
+        </div>
+
+        {# Photo #}
+        {% if candidate.photo %}
+          <img src="{{ candidate.photo.url }}"
+               alt="{{ candidate.member.user.get_full_name }}"
+               class="rounded-circle flex-shrink-0"
+               style="width:44px;height:44px;object-fit:cover;border:2px solid #dee2e6;">
+        {% else %}
+          <div class="rounded-circle bg-secondary bg-opacity-10 flex-shrink-0
+                      d-flex align-items-center justify-content-center"
+               style="width:44px;height:44px;border:2px solid #dee2e6;">
+            <i class="bi bi-person text-secondary"></i>
+          </div>
+        {% endif %}
+
+        {# Name + bar #}
+        <div class="flex-grow-1 min-width-0">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <div>
+              <span class="fw-semibold">{{ candidate.member.user.get_full_name }}</span>
+              <span class="text-muted small ms-2">{{ candidate.member.membership_number }}</span>
+              {% if rank <= winner_count %}
+                <span class="winner-badge ms-2">
+                  <i class="bi bi-trophy-fill me-1"></i>Winner
+                </span>
+              {% endif %}
+            </div>
+            <div class="fw-bold text-success ms-3 flex-shrink-0">
+              {{ candidate.vote_count }}
+              <span class="text-muted fw-normal small">
+                ({% if total > 0 %}{% widthratio candidate.vote_count total 100 %}{% else %}0{% endif %}%)
+              </span>
+            </div>
+          </div>
+          <div class="results-bar-bg">
+            {% if total > 0 %}
+            <div class="results-bar-fill {% if rank > winner_count %}opacity-50{% endif %}"
+                 style="width: {% widthratio candidate.vote_count total 100 %}%;">
+            </div>
+            {% endif %}
+          </div>
+        </div>
+
+      </div>
+    </div>
+    {% endwith %}
+    {% empty %}
+    <div class="p-4 text-muted small">No approved candidates for this position.</div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endwith %}
+{% endfor %}
+
+{% endblock %}

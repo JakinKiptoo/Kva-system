@@ -1,0 +1,102 @@
+{% extends "_staff_base.html" %}
+{% block title %}Batch #{{ batch.pk }} — KVA{% endblock %}
+{% block page_title %}Batch: {{ batch.label }}{% endblock %}
+
+{% block page_actions %}
+<a href="{% url 'notifications:batch-list' %}" class="btn btn-outline-secondary btn-sm">
+  ← All Batches
+</a>
+{% endblock %}
+
+{% block staff_content %}
+
+{# Summary #}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm p-3 border-top border-4 border-success">
+      <div style="font-size:1.8rem;font-weight:700;color:var(--kva-green);">{{ batch.total_sent }}</div>
+      <div class="small text-muted">Delivered</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm p-3 border-top border-4 border-danger">
+      <div style="font-size:1.8rem;font-weight:700;color:#dc3545;">{{ batch.total_failed }}</div>
+      <div class="small text-muted">Failed</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="fw-bold">{{ batch.channel }}</div>
+      <div class="small text-muted">Channel</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card border-0 shadow-sm p-3">
+      <div class="fw-bold">{{ batch.created_at|date:"d M Y H:i" }}</div>
+      <div class="small text-muted">Sent at</div>
+    </div>
+  </div>
+</div>
+
+{% if sms_logs %}
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-bottom py-3 fw-semibold">
+    SMS Recipients ({{ sms_logs|length }})
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>Phone</th><th>Member</th><th>Status</th><th>AT ID</th><th>Cost</th><th>Sent</th></tr>
+      </thead>
+      <tbody>
+        {% for s in sms_logs %}
+        <tr style="font-size:.85rem;">
+          <td class="font-monospace small">{{ s.phone_number }}</td>
+          <td>{{ s.recipient.user.get_full_name|default:"—" }}</td>
+          <td>
+            <span class="badge {% if s.status == 'SENT' or s.status == 'DELIVERED' %}bg-success{% elif s.status == 'FAILED' %}bg-danger{% else %}bg-secondary{% endif %}">
+              {{ s.status }}
+            </span>
+          </td>
+          <td class="font-monospace small text-muted">{{ s.at_message_id|default:"—" }}</td>
+          <td class="small">{{ s.at_cost|default:"—" }}</td>
+          <td class="text-muted small">{{ s.sent_at|date:"H:i:s" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% if email_logs %}
+<div class="card border-0 shadow-sm">
+  <div class="card-header bg-white border-bottom py-3 fw-semibold">
+    Email Recipients ({{ email_logs|length }})
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-hover mb-0">
+      <thead class="table-light">
+        <tr><th>To</th><th>Member</th><th>Subject</th><th>Status</th><th>Sent</th></tr>
+      </thead>
+      <tbody>
+        {% for e in email_logs %}
+        <tr style="font-size:.85rem;">
+          <td class="small">{{ e.to_email }}</td>
+          <td>{{ e.recipient.user.get_full_name|default:"—" }}</td>
+          <td class="text-muted small">{{ e.subject|truncatechars:50 }}</td>
+          <td>
+            <span class="badge {% if e.status == 'SENT' %}bg-success{% elif e.status == 'FAILED' or e.status == 'BOUNCED' %}bg-danger{% else %}bg-secondary{% endif %}">
+              {{ e.status }}
+            </span>
+          </td>
+          <td class="text-muted small">{{ e.sent_at|date:"H:i:s" }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+{% endblock %}
